@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Twitch BK Blur</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon32.png" width="22" height="22" alt="" />
+      <div>
+        <h1>Twitch BK Blur</h1>
+        <span class="subtitle">Alt+B — скрыть · Alt+E — разметка</span>
+      </div>
+    </div>
+    <label class="switch" title="Глобально включить или выключить блюр на Twitch">
+      <input type="checkbox" id="globalToggle" checked />
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <section id="activeTabCard" class="card active-card hidden">
+    <div class="active-header">
+      <div>
+        <span class="eyebrow">Открытый канал</span>
+        <div class="active-channel-name" id="activeChannelName">@channel</div>
+      </div>
+      <span id="activeStatusBadge" class="badge">Чистый</span>
+    </div>
+    <div class="active-actions">
+      <button type="button" id="openStreamEditorBtn" class="btn btn-primary">
+        Разметить прямо на стриме
+      </button>
+      <button type="button" id="quickHideBtn" class="btn" title="Временно погасить или вернуть блюр (Alt+B)">
+        Мигнуть
+      </button>
+    </div>
+  </section>
+
+  <section class="card add-card">
+    <form id="addChannelForm" class="add-row">
+      <input
+        type="text"
+        id="channelInput"
+        placeholder="Логин или ссылка (например bratishkinoff)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <select id="cornerPresetSelect" title="Стартовая позиция первой зоны">
+        <option value="br">Прав. низ</option>
+        <option value="bl">Лев. низ</option>
+        <option value="tr">Прав. верх</option>
+        <option value="tl">Лев. верх</option>
+        <option value="bar">Полоса снизу</option>
+      </select>
+      <button type="submit" class="btn btn-primary">+ Канал</button>
+    </form>
+    <div id="formError" class="error-msg hidden"></div>
+  </section>
+
+  <section class="channels-section">
+    <div class="section-head">
+      <span>Настроенные каналы (<span id="channelCount">0</span>)</span>
+      <div class="io-actions">
+        <button type="button" id="importBtn" class="btn-link">Импорт</button>
+        <button type="button" id="exportBtn" class="btn-link">Экспорт</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
+      </div>
+    </div>
+
+    <div id="emptyState" class="empty-state">
+      Пока ни один канал не добавлен — все стримы идут без изменений. Добавь канал выше или открой стрим и нажми кнопку разметки на плеере.
+    </div>
+
+    <div id="channelsList" class="channels-list"></div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
