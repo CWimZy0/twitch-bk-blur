@@ -63,10 +63,58 @@
     <div class="section-head">
       <span>Настроенные каналы (<span id="channelCount">0</span>)</span>
       <div class="io-actions">
-        <button type="button" id="importBtn" class="btn-link">Импорт</button>
-        <button type="button" id="exportBtn" class="btn-link">Экспорт</button>
-        <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
+        <button type="button" id="toggleIoBtn" class="btn-link">Пак / Импорт-Экспорт</button>
       </div>
+    </div>
+
+    <div id="ioPanel" class="card io-panel hidden">
+      <div class="io-block">
+        <div class="io-label">Экспорт (для GitHub или переноса)</div>
+        <div class="io-btn-row">
+          <button type="button" id="exportFileBtn" class="btn btn-sm btn-primary">Скачать .json</button>
+          <button type="button" id="copyJsonBtn" class="btn btn-sm">Копировать JSON</button>
+        </div>
+      </div>
+
+      <div class="io-divider"></div>
+
+      <div class="io-block">
+        <div class="io-label-row">
+          <span class="io-label">Импорт пака</span>
+          <label class="io-check" title="Если включено — удалит текущие каналы и заменит их на каналы из пака">
+            <input type="checkbox" id="importReplaceToggle" />
+            <span>Заменить всё</span>
+          </label>
+        </div>
+        <div class="io-btn-row">
+          <button type="button" id="importFileBtn" class="btn btn-sm">Выбрать .json</button>
+          <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
+        </div>
+
+        <div class="io-url-row">
+          <input
+            type="text"
+            id="importUrlInput"
+            placeholder="Ссылка на GitHub или raw .json"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="importUrlBtn" class="btn btn-sm">Загрузить</button>
+        </div>
+
+        <textarea
+          id="importTextInput"
+          rows="3"
+          placeholder="Или вставь JSON конфига сюда..."
+          spellcheck="false"
+        ></textarea>
+        <div class="io-btn-row">
+          <button type="button" id="importTextBtn" class="btn btn-sm btn-primary">Применить JSON</button>
+          <button type="button" id="clearIoTextBtn" class="btn btn-sm">Очистить</button>
+        </div>
+      </div>
+
+      <div id="ioStatus" class="io-status hidden"></div>
     </div>
 
     <div id="emptyState" class="empty-state">

@@ -62,9 +62,19 @@
   const channelCount = document.getElementById("channelCount");
   const emptyState = document.getElementById("emptyState");
   const channelsList = document.getElementById("channelsList");
-  const importBtn = document.getElementById("importBtn");
-  const exportBtn = document.getElementById("exportBtn");
+  const toggleIoBtn = document.getElementById("toggleIoBtn");
+  const ioPanel = document.getElementById("ioPanel");
+  const exportFileBtn = document.getElementById("exportFileBtn");
+  const copyJsonBtn = document.getElementById("copyJsonBtn");
+  const importReplaceToggle = document.getElementById("importReplaceToggle");
+  const importFileBtn = document.getElementById("importFileBtn");
   const importFileInput = document.getElementById("importFileInput");
+  const importUrlInput = document.getElementById("importUrlInput");
+  const importUrlBtn = document.getElementById("importUrlBtn");
+  const importTextInput = document.getElementById("importTextInput");
+  const importTextBtn = document.getElementById("importTextBtn");
+  const clearIoTextBtn = document.getElementById("clearIoTextBtn");
+  const ioStatus = document.getElementById("ioStatus");
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -341,6 +351,18 @@
       saveConfig(renderChannels);
     });
 
+    const exportChannelBtn = document.createElement("button");
+    exportChannelBtn.type = "button";
+    exportChannelBtn.className = "btn btn-sm";
+    exportChannelBtn.title = `Экспортировать конфиг только для @${ch}`;
+    exportChannelBtn.textContent = "JSON";
+    exportChannelBtn.addEventListener("click", () => {
+      const pack = buildPackPayload({ [ch]: entry });
+      downloadJsonFile(`twitch-bk-blur-${ch}.json`, pack);
+      ioPanel.classList.remove("hidden");
+      showIoStatus(`Экспортирован @${ch} (сцен: ${Object.keys(entry.presets).length}).`, false);
+    });
+
     const delChannelBtn = document.createElement("button");
     delChannelBtn.type = "button";
     delChannelBtn.className = "btn btn-sm btn-danger";
@@ -352,7 +374,7 @@
       saveConfig(renderChannels);
     });
 
-    sceneBar.append(sceneSelect, addZoneBtn, delChannelBtn);
+    sceneBar.append(sceneSelect, addZoneBtn, exportChannelBtn, delChannelBtn);
     body.appendChild(sceneBar);
 
     preset.zones.forEach((zone, idx) => {
@@ -607,18 +629,136 @@
     });
   });
 
-  exportBtn.addEventListener("click", () => {
-    const payload = JSON.stringify(config, null, 2);
+  function showIoStatus(msg, isError = false) {
+    if (!msg) {
+      ioStatus.classList.add("hidden");
+      ioStatus.textContent = "";
+      ioStatus.classList.remove("ok", "err");
+      return;
+    }
+    ioStatus.textContent = msg;
+    ioStatus.classList.remove("hidden", "ok", "err");
+    ioStatus.classList.add(isError ? "err" : "ok");
+  }
+
+  function buildPackPayload(channelsSubset = config.channels) {
+    return {
+      format: "twitch-bk-blur-pack",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      globalEnabled: config.globalEnabled,
+      channels: channelsSubset
+    };
+  }
+
+  function downloadJsonFile(filename, dataObj) {
+    const payload = JSON.stringify(dataObj, null, 2);
     const blob = new Blob([payload], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "twitch-bk-blur-presets.json";
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function countZonesInChannels(channelsObj) {
+    let total = 0;
+    for (const entry of Object.values(channelsObj)) {
+      for (const preset of Object.values(entry.presets || {})) {
+        total += (preset?.zones || []).length;
+      }
+    }
+    return total;
+  }
+
+  function toRawGithubUrl(input) {
+    const trimmed = String(input || "").trim();
+    if (!trimmed) return null;
+    let url;
+    try {
+      url = new URL(trimmed);
+    } catch {
+      return null;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.hostname === "github.com") {
+      const m = url.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+      if (m) {
+        return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`;
+      }
+    }
+    return url.href;
+  }
+
+  function applyImportedJsonText(rawText) {
+    let rawObj;
+    try {
+      rawObj = JSON.parse(rawText);
+    } catch {
+      throw new Error("Некорректный JSON.");
+    }
+    if (!rawObj || typeof rawObj !== "object") {
+      throw new Error("JSON должен быть объектом конфига.");
+    }
+
+    // Поддержка формата { channel: "name", entry: { ... } }
+    let normalizedSource = rawObj;
+    if (rawObj.channel && rawObj.entry && !rawObj.channels) {
+      normalizedSource = {
+        globalEnabled: config.globalEnabled,
+        channels: { [rawObj.channel]: rawObj.entry }
+      };
+    }
+
+    const parsed = normalizeConfig(normalizedSource);
+    const incomingNames = Object.keys(parsed.channels);
+    if (incomingNames.length === 0) {
+      throw new Error("В JSON не найдено ни одного валидного канала.");
+    }
+
+    const replaceAll = importReplaceToggle.checked;
+    if (replaceAll) {
+      config.channels = {};
+      expandedChannels.clear();
+    }
+    for (const [ch, entry] of Object.entries(parsed.channels)) {
+      config.channels[ch] = entry;
+    }
+    if (activeTabChannel && config.channels[activeTabChannel]) {
+      expandedChannels.add(activeTabChannel);
+    }
+
+    const zonesCount = countZonesInChannels(parsed.channels);
+    saveConfig(renderChannels);
+    showError("");
+    const modeLabel = replaceAll ? "Заменено" : "Импортировано";
+    showIoStatus(`${modeLabel}: каналов ${incomingNames.length}, зон ${zonesCount}.`, false);
+  }
+
+  toggleIoBtn.addEventListener("click", () => {
+    ioPanel.classList.toggle("hidden");
   });
 
-  importBtn.addEventListener("click", () => {
+  exportFileBtn.addEventListener("click", () => {
+    const chCount = Object.keys(config.channels).length;
+    downloadJsonFile("twitch-bk-blur-pack.json", buildPackPayload());
+    showIoStatus(`Скачан пак: каналов ${chCount}, зон ${countZonesInChannels(config.channels)}.`, false);
+  });
+
+  copyJsonBtn.addEventListener("click", async () => {
+    const payload = JSON.stringify(buildPackPayload(), null, 2);
+    try {
+      await navigator.clipboard.writeText(payload);
+      showIoStatus("JSON пака скопирован в буфер обмена.", false);
+    } catch {
+      importTextInput.value = payload;
+      importTextInput.select();
+      showIoStatus("Нет доступа к буферу — JSON вставлен в поле ниже, нажми Ctrl+C.", false);
+    }
+  });
+
+  importFileBtn.addEventListener("click", () => {
     importFileInput.click();
   });
 
@@ -628,14 +768,51 @@
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = normalizeConfig(JSON.parse(text));
-      for (const [ch, entry] of Object.entries(parsed.channels)) {
-        config.channels[ch] = entry;
+      applyImportedJsonText(text);
+    } catch (err) {
+      showIoStatus(err?.message || "Не удалось прочитать JSON-файл с паком.", true);
+    }
+  });
+
+  importTextBtn.addEventListener("click", () => {
+    const text = importTextInput.value.trim();
+    if (!text) {
+      showIoStatus("Сначала вставь JSON в поле выше.", true);
+      return;
+    }
+    try {
+      applyImportedJsonText(text);
+      importTextInput.value = "";
+    } catch (err) {
+      showIoStatus(err?.message || "Ошибка импорта JSON.", true);
+    }
+  });
+
+  clearIoTextBtn.addEventListener("click", () => {
+    importTextInput.value = "";
+    importUrlInput.value = "";
+    showIoStatus("");
+  });
+
+  importUrlBtn.addEventListener("click", async () => {
+    const rawUrl = toRawGithubUrl(importUrlInput.value);
+    if (!rawUrl) {
+      showIoStatus("Введи корректную https:// ссылку на JSON или файл на GitHub.", true);
+      return;
+    }
+    importUrlBtn.disabled = true;
+    showIoStatus("Загружаю пак...", false);
+    try {
+      const resp = await fetch(rawUrl, { cache: "no-store" });
+      if (!resp.ok) {
+        throw new Error(`Ошибка загрузки (HTTP ${resp.status}).`);
       }
-      saveConfig(renderChannels);
-      showError("");
-    } catch {
-      showError("Не удалось прочитать JSON-файл с пресетами.");
+      const text = await resp.text();
+      applyImportedJsonText(text);
+    } catch (err) {
+      showIoStatus(err?.message || "Не удалось загрузить пак по ссылке.", true);
+    } finally {
+      importUrlBtn.disabled = false;
     }
   });
 
