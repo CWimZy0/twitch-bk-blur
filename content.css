@@ -552,3 +552,77 @@
 .tbk-ch-list-name:hover {
   color: #bf94ff !important;
 }
+
+.tbk-io-card {
+  border-color: rgba(145, 71, 255, 0.38) !important;
+}
+
+.tbk-io-label {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #adadb8 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+}
+
+.tbk-io-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11px !important;
+  color: #adadb8 !important;
+  cursor: pointer !important;
+}
+
+.tbk-io-check input {
+  accent-color: #9147ff !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+}
+
+.tbk-io-divider {
+  height: 1px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  margin: 2px 0 !important;
+}
+
+.tbk-io-textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  resize: vertical !important;
+  min-height: 54px !important;
+  max-height: 160px !important;
+  background: rgba(10, 10, 14, 0.92) !important;
+  color: #efeff1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 6px !important;
+  padding: 6px 8px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  outline: none !important;
+  user-select: text !important;
+}
+
+.tbk-io-textarea:focus {
+  border-color: #9147ff !important;
+}
+
+.tbk-io-status {
+  font-size: 11px !important;
+  padding: 5px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  line-height: 1.35 !important;
+}
+
+.tbk-io-status.tbk-io-ok {
+  color: #00f5d4 !important;
+  background: rgba(0, 245, 212, 0.1) !important;
+  border-color: rgba(0, 245, 212, 0.35) !important;
+}
+
+.tbk-io-status.tbk-io-err {
+  color: #ff6b81 !important;
+  background: rgba(255, 59, 92, 0.12) !important;
+  border-color: rgba(255, 107, 129, 0.38) !important;
+}

@@ -226,11 +226,16 @@
   function saveConfig(immediate = false) {
     const writeNow = () => {
       suppressStorageEcho = true;
-      chrome.storage.local.set({ [STORAGE_KEY]: config }, () => {
-        setTimeout(() => {
-          suppressStorageEcho = false;
-        }, 90);
-      });
+      try {
+        chrome.storage.local.set({ [STORAGE_KEY]: config }, () => {
+          void chrome.runtime.lastError;
+          setTimeout(() => {
+            suppressStorageEcho = false;
+          }, 90);
+        });
+      } catch {
+        suppressStorageEcho = false;
+      }
     };
     if (saveTimer) {
       clearTimeout(saveTimer);
@@ -929,10 +934,17 @@
     globalBtn.id = "tbk-sp-global-btn";
     globalBtn.className = "tbk-btn";
     globalBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    globalBtn.addEventListener("click", () => {
+    globalBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+    globalBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       config.globalEnabled = !config.globalEnabled;
+      if (!config.globalEnabled) {
+        isEditing = false;
+        tempHidden = false;
+      }
       saveConfig(true);
       renderZones();
+      showToast(config.globalEnabled ? "Блюр включён" : "Блюр выключен");
     });
 
     const closeBtn = document.createElement("button");
@@ -1206,7 +1218,17 @@
         renderZones();
       });
 
-      sceneRow.append(presetSelect, newSceneBtn);
+      const exportChBtn = document.createElement("button");
+      exportChBtn.type = "button";
+      exportChBtn.className = "tbk-btn";
+      exportChBtn.textContent = "JSON";
+      exportChBtn.title = `Экспортировать конфиг только для @${currentChannel}`;
+      exportChBtn.addEventListener("click", () => {
+        downloadPackFile(`twitch-bk-blur-${currentChannel}.json`, buildPackPayload({ [currentChannel]: entry }));
+        showToast(`Экспортирован @${currentChannel}`);
+      });
+
+      sceneRow.append(presetSelect, newSceneBtn, exportChBtn);
 
       if (Object.keys(entry.presets).length > 1) {
         const delSceneBtn = document.createElement("button");
@@ -1471,6 +1493,270 @@
     }
   }
 
+  function buildPackPayload(channelsSubset = config.channels) {
+    return {
+      format: "twitch-bk-blur-pack",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      globalEnabled: config.globalEnabled,
+      channels: channelsSubset
+    };
+  }
+
+  function downloadPackFile(filename, dataObj) {
+    const payload = JSON.stringify(dataObj, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function countZonesInChannels(channelsObj) {
+    let total = 0;
+    for (const entry of Object.values(channelsObj)) {
+      for (const preset of Object.values(entry.presets || {})) {
+        total += (preset?.zones || []).length;
+      }
+    }
+    return total;
+  }
+
+  function toRawGithubUrl(input) {
+    const trimmed = String(input || "").trim();
+    if (!trimmed) return null;
+    let url;
+    try {
+      url = new URL(trimmed);
+    } catch {
+      return null;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.hostname === "github.com") {
+      const m = url.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+      if (m) {
+        return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`;
+      }
+    }
+    return url.href;
+  }
+
+  function stopTwitchHotkeys(el) {
+    el.addEventListener("keydown", (e) => e.stopPropagation());
+    el.addEventListener("keyup", (e) => e.stopPropagation());
+    el.addEventListener("keypress", (e) => e.stopPropagation());
+  }
+
+  function buildInPageIoCard() {
+    const ioCard = document.createElement("div");
+    ioCard.className = "tbk-sp-card tbk-io-card";
+
+    const statusEl = document.createElement("div");
+    statusEl.className = "tbk-io-status";
+    statusEl.style.display = "none";
+
+    const setStatus = (msg, isErr = false) => {
+      if (!msg) {
+        statusEl.style.display = "none";
+        statusEl.textContent = "";
+        return;
+      }
+      statusEl.textContent = msg;
+      statusEl.className = "tbk-io-status " + (isErr ? "tbk-io-err" : "tbk-io-ok");
+      statusEl.style.display = "block";
+    };
+
+    const expLabel = document.createElement("div");
+    expLabel.className = "tbk-io-label";
+    expLabel.textContent = "Экспорт / Импорт пака";
+
+    const expRow = document.createElement("div");
+    expRow.className = "tbk-sp-row";
+    expRow.style.justifyContent = "flex-start";
+
+    const expFileBtn = document.createElement("button");
+    expFileBtn.type = "button";
+    expFileBtn.className = "tbk-btn tbk-btn-primary";
+    expFileBtn.textContent = "Скачать .json";
+    expFileBtn.addEventListener("click", () => {
+      const chCount = Object.keys(config.channels).length;
+      downloadPackFile("twitch-bk-blur-pack.json", buildPackPayload());
+      setStatus(`Скачан пак: каналов ${chCount}, зон ${countZonesInChannels(config.channels)}.`);
+    });
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "tbk-btn";
+    copyBtn.textContent = "Копировать JSON";
+
+    const divider = document.createElement("div");
+    divider.className = "tbk-io-divider";
+
+    const impTopRow = document.createElement("div");
+    impTopRow.className = "tbk-sp-row";
+
+    const impFileBtn = document.createElement("button");
+    impFileBtn.type = "button";
+    impFileBtn.className = "tbk-btn";
+    impFileBtn.textContent = "Выбрать .json";
+
+    const impFileInput = document.createElement("input");
+    impFileInput.type = "file";
+    impFileInput.accept = "application/json,.json";
+    impFileInput.style.display = "none";
+
+    const replaceLabel = document.createElement("label");
+    replaceLabel.className = "tbk-io-check";
+    replaceLabel.title = "Если включено — заменит все текущие каналы на каналы из пака";
+    const replaceToggle = document.createElement("input");
+    replaceToggle.type = "checkbox";
+    const replaceText = document.createElement("span");
+    replaceText.textContent = "Заменить всё";
+    replaceLabel.append(replaceToggle, replaceText);
+
+    impTopRow.append(impFileBtn, replaceLabel, impFileInput);
+
+    const urlRow = document.createElement("div");
+    urlRow.className = "tbk-sp-row";
+    const urlInput = document.createElement("input");
+    urlInput.type = "text";
+    urlInput.className = "tbk-input";
+    urlInput.style.flex = "1";
+    urlInput.placeholder = "Ссылка на GitHub или raw .json";
+    stopTwitchHotkeys(urlInput);
+
+    const urlLoadBtn = document.createElement("button");
+    urlLoadBtn.type = "button";
+    urlLoadBtn.className = "tbk-btn";
+    urlLoadBtn.textContent = "Загрузить";
+    urlRow.append(urlInput, urlLoadBtn);
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "tbk-io-textarea";
+    textarea.placeholder = "Или вставь JSON конфига сюда...";
+    stopTwitchHotkeys(textarea);
+
+    const textBtnRow = document.createElement("div");
+    textBtnRow.className = "tbk-sp-row";
+    textBtnRow.style.justifyContent = "flex-start";
+    const applyTextBtn = document.createElement("button");
+    applyTextBtn.type = "button";
+    applyTextBtn.className = "tbk-btn tbk-btn-primary";
+    applyTextBtn.textContent = "Применить JSON";
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "tbk-btn";
+    clearBtn.textContent = "Очистить";
+    textBtnRow.append(applyTextBtn, clearBtn);
+
+    const applyRawJson = (rawText) => {
+      let rawObj;
+      try {
+        rawObj = JSON.parse(rawText);
+      } catch {
+        throw new Error("Некорректный JSON.");
+      }
+      if (!rawObj || typeof rawObj !== "object") {
+        throw new Error("JSON должен быть объектом конфига.");
+      }
+      let source = rawObj;
+      if (rawObj.channel && rawObj.entry && !rawObj.channels) {
+        source = {
+          globalEnabled: config.globalEnabled,
+          channels: { [rawObj.channel]: rawObj.entry }
+        };
+      }
+      const parsed = normalizeConfig(source);
+      const incomingNames = Object.keys(parsed.channels);
+      if (incomingNames.length === 0) {
+        throw new Error("В JSON не найдено ни одного валидного канала.");
+      }
+      const replaceAll = replaceToggle.checked;
+      if (replaceAll) {
+        config.channels = {};
+        selectedZoneId = null;
+      }
+      for (const [ch, entry] of Object.entries(parsed.channels)) {
+        config.channels[ch] = entry;
+      }
+      saveConfig(true);
+      renderZones();
+      const verb = replaceAll ? "Заменено" : "Импортировано";
+      showToast(`${verb}: ${incomingNames.length} кан.`);
+    };
+
+    copyBtn.addEventListener("click", async () => {
+      const payload = JSON.stringify(buildPackPayload(), null, 2);
+      try {
+        await navigator.clipboard.writeText(payload);
+        setStatus("JSON пака скопирован в буфер обмена.");
+      } catch {
+        textarea.value = payload;
+        textarea.focus();
+        textarea.select();
+        setStatus("Нет доступа к буферу — JSON вставлен в поле, нажми Ctrl+C.");
+      }
+    });
+
+    impFileBtn.addEventListener("click", () => impFileInput.click());
+    impFileInput.addEventListener("change", async () => {
+      const file = impFileInput.files?.[0];
+      impFileInput.value = "";
+      if (!file) return;
+      try {
+        const text = await file.text();
+        applyRawJson(text);
+      } catch (err) {
+        setStatus(err?.message || "Не удалось прочитать файл.", true);
+      }
+    });
+
+    urlLoadBtn.addEventListener("click", async () => {
+      const rawUrl = toRawGithubUrl(urlInput.value);
+      if (!rawUrl) {
+        setStatus("Введи https:// ссылку на JSON или файл на GitHub.", true);
+        return;
+      }
+      urlLoadBtn.disabled = true;
+      setStatus("Загружаю пак...");
+      try {
+        const resp = await fetch(rawUrl, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`Ошибка загрузки (HTTP ${resp.status}).`);
+        const text = await resp.text();
+        applyRawJson(text);
+      } catch (err) {
+        setStatus(err?.message || "Не удалось загрузить пак по ссылке.", true);
+      } finally {
+        urlLoadBtn.disabled = false;
+      }
+    });
+
+    applyTextBtn.addEventListener("click", () => {
+      const txt = textarea.value.trim();
+      if (!txt) {
+        setStatus("Сначала вставь JSON в поле выше.", true);
+        return;
+      }
+      try {
+        applyRawJson(txt);
+      } catch (err) {
+        setStatus(err?.message || "Ошибка импорта JSON.", true);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      textarea.value = "";
+      urlInput.value = "";
+      setStatus("");
+    });
+
+    expRow.append(expFileBtn, copyBtn);
+    ioCard.append(expLabel, expRow, divider, impTopRow, urlRow, textarea, textBtnRow, statusEl);
+    return ioCard;
+  }
+
   function renderAllChannelsTab() {
     const addCard = document.createElement("div");
     addCard.className = "tbk-sp-card";
@@ -1509,6 +1795,8 @@
     addCard.appendChild(addRow);
     sitePanelBody.appendChild(addCard);
 
+    sitePanelBody.appendChild(buildInPageIoCard());
+
     const names = Object.keys(config.channels).sort();
     if (names.length === 0) {
       const empty = document.createElement("div");
@@ -1545,6 +1833,16 @@
         renderZones();
       });
 
+      const exportBtn = document.createElement("button");
+      exportBtn.type = "button";
+      exportBtn.className = "tbk-btn";
+      exportBtn.textContent = "JSON";
+      exportBtn.title = `Экспортировать конфиг @${ch}`;
+      exportBtn.addEventListener("click", () => {
+        downloadPackFile(`twitch-bk-blur-${ch}.json`, buildPackPayload({ [ch]: entry }));
+        showToast(`Экспортирован @${ch}`);
+      });
+
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "tbk-btn tbk-btn-danger";
@@ -1556,7 +1854,7 @@
         renderZones();
       });
 
-      row.append(link, toggleBtn, delBtn);
+      row.append(link, exportBtn, toggleBtn, delBtn);
       sitePanelBody.appendChild(row);
     }
   }
