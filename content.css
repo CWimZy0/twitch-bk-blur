@@ -328,10 +328,11 @@
 }
 
 .tbk-sp-brand-logo {
-  width: 18px !important;
-  height: 18px !important;
-  border-radius: 4px !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
   display: block !important;
+  flex-shrink: 0 !important;
 }
 
 .tbk-kbd-badge {
