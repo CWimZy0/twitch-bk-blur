@@ -533,12 +533,22 @@
     if (el) applyZoneVisualStyle(el, zone);
   }
 
+  function updateRangeFill(inputEl) {
+    if (!inputEl) return;
+    const min = Number(inputEl.min) || 0;
+    const max = Number(inputEl.max) || 100;
+    const val = Number(inputEl.value) || 0;
+    const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+    inputEl.style.setProperty("--tbk-fill", `${pct.toFixed(2)}%`);
+  }
+
   function syncLiveSlidersFromZone(zone) {
     if (!liveSliderRefs || !zone || liveSliderRefs.zoneId !== zone.id) return;
     const setOne = (ref, val, formatted) => {
       if (!ref) return;
       ref.input.value = String(val);
       ref.valEl.textContent = formatted;
+      updateRangeFill(ref.input);
     };
     const wPct = Math.round(zone.w * 1000) / 10;
     const hPct = Math.round(zone.h * 1000) / 10;
@@ -906,6 +916,41 @@
 
   // --- ПЛАВАЮЩАЯ GUI-ПАНЕЛЬ ПРЯМО НА САЙТЕ TWITCH ---
 
+  const TBK_ICONS = {
+    frame: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5H3.5a1 1 0 0 0-1 1V5M11 2.5h1.5a1 1 0 0 1 1 1V5M5 13.5H3.5a1 1 0 0 1-1-1V11M11 13.5h1.5a1 1 0 0 0 1-1V11"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>',
+    close: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    crosshair: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg>',
+    eyeOff: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l12 12M6.6 6.7a2 2 0 0 0 2.7 2.7M4.2 4.3C2.8 5.3 1.8 6.8 1.5 8c.8 2.8 3.6 4.8 6.5 4.8 1.2 0 2.4-.4 3.4-1M6.5 3.3c.5-.1 1-.1 1.5-.1 2.9 0 5.7 2 6.5 4.8-.3 1-.9 2-1.8 2.8"/></svg>',
+    eye: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8c.8-2.8 3.6-4.8 6.5-4.8S13.7 5.2 14.5 8c-.8 2.8-3.6 4.8-6.5 4.8S2.3 10.8 1.5 8Z"/><circle cx="8" cy="8" r="2.1"/></svg>',
+    download: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.2 8 10.2l3-3"/><path d="M2.8 12.8h10.4"/></svg>',
+    upload: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5V3M5 5.8 8 2.8l3 3"/><path d="M2.8 12.8h10.4"/></svg>',
+    copy: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>',
+    file: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z"/><path d="M9 2.3v3.3h3.3"/></svg>',
+    share: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.3 2.7 7.5 8.5"/><path d="M12.5 9.5v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12.5v-7A1.5 1.5 0 0 1 4 4h3"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.2h10M6.2 4.2V2.9a.7.7 0 0 1 .7-.7h2.2a.7.7 0 0 1 .7.7v1.3M4.3 4.2l.6 8.6a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8.6"/></svg>'
+  };
+
+  function makeToggleSwitch(checked, onChange, opts = {}) {
+    const label = document.createElement("label");
+    label.className = "tbk-switch" + (opts.small ? " tbk-switch-sm" : "");
+    if (opts.title) label.title = opts.title;
+    if (opts.id) label.id = opts.id;
+    label.addEventListener("pointerdown", (e) => e.stopPropagation());
+    label.addEventListener("mousedown", (e) => e.stopPropagation());
+    label.addEventListener("click", (e) => e.stopPropagation());
+
+    const inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.checked = Boolean(checked);
+    inp.addEventListener("change", () => onChange(inp.checked));
+
+    const track = document.createElement("span");
+    track.className = "tbk-switch-track";
+
+    label.append(inp, track);
+    return { el: label, input: inp };
+  }
+
   function ensureSitePanelMounted() {
     if (!IS_MAIN_FRAME || sitePanel || !document.body) return;
 
@@ -918,44 +963,45 @@
 
     const brand = document.createElement("div");
     brand.className = "tbk-sp-brand";
-    const brandImg = document.createElement("img");
-    brandImg.className = "tbk-sp-brand-logo";
-    brandImg.src = LOGO_DATA_URI;
-    brandImg.alt = "";
+    const brandIcon = document.createElement("span");
+    brandIcon.className = "tbk-sp-brand-icon";
+    brandIcon.innerHTML = TBK_ICONS.frame;
     const brandTxt = document.createElement("span");
     brandTxt.textContent = "Twitch BK Blur";
-    brand.append(brandImg, brandTxt);
+    const kbdBadge = document.createElement("span");
+    kbdBadge.className = "tbk-kbd-badge";
+    kbdBadge.textContent = "Alt+B";
+    kbdBadge.title = "Alt+B — мигнуть блюром · Alt+E — режим разметки";
+    brand.append(brandIcon, brandTxt, kbdBadge);
 
     const headActions = document.createElement("div");
     headActions.className = "tbk-sp-head-actions";
 
-    const globalBtn = document.createElement("button");
-    globalBtn.type = "button";
-    globalBtn.id = "tbk-sp-global-btn";
-    globalBtn.className = "tbk-btn";
-    globalBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    globalBtn.addEventListener("mousedown", (e) => e.stopPropagation());
-    globalBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      config.globalEnabled = !config.globalEnabled;
-      if (!config.globalEnabled) {
-        isEditing = false;
-        tempHidden = false;
-      }
-      saveConfig(true);
-      renderZones();
-      showToast(config.globalEnabled ? "Блюр включён" : "Блюр выключен");
-    });
+    const globalSwitch = makeToggleSwitch(
+      config.globalEnabled,
+      (nextVal) => {
+        config.globalEnabled = nextVal;
+        if (!config.globalEnabled) {
+          isEditing = false;
+          tempHidden = false;
+        }
+        saveConfig(true);
+        renderZones();
+        showToast(config.globalEnabled ? "Блюр включён" : "Блюр выключен");
+      },
+      { id: "tbk-sp-global-switch", title: "Глобально включить или выключить блюр" }
+    );
+    globalSwitch.input.id = "tbk-sp-global-input";
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "tbk-sp-close";
     closeBtn.title = "Закрыть панель";
-    closeBtn.textContent = "×";
+    closeBtn.innerHTML = TBK_ICONS.close;
     closeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
     closeBtn.addEventListener("click", () => setPanelOpen(false));
 
-    headActions.append(globalBtn, closeBtn);
+    headActions.append(globalSwitch.el, closeBtn);
     header.append(brand, headActions);
     setupPanelDrag(header, sitePanel);
 
@@ -1043,6 +1089,7 @@
     input.max = String(max);
     input.step = String(step);
     input.value = String(initVal);
+    updateRangeFill(input);
 
     const valEl = document.createElement("span");
     valEl.className = "tbk-range-val";
@@ -1051,6 +1098,7 @@
     input.addEventListener("input", () => {
       const num = Number(input.value);
       valEl.textContent = formatFn(num);
+      updateRangeFill(input);
       onInput(num);
     });
 
@@ -1066,12 +1114,9 @@
     if (!sitePanel || !sitePanelBody) return;
     liveSliderRefs = null;
 
-    const globalBtn = sitePanel.querySelector("#tbk-sp-global-btn");
-    if (globalBtn) {
-      globalBtn.textContent = config.globalEnabled ? "Все: ВКЛ" : "Все: ВЫКЛ";
-      globalBtn.style.borderColor = config.globalEnabled
-        ? "rgba(0, 245, 212, 0.55)"
-        : "rgba(255, 170, 70, 0.55)";
+    const globalInp = sitePanel.querySelector("#tbk-sp-global-input");
+    if (globalInp) {
+      globalInp.checked = Boolean(config.globalEnabled);
     }
 
     const allCount = Object.keys(config.channels).length;
@@ -1115,6 +1160,7 @@
 
     const entry = config.channels[currentChannel] || null;
     const zones = entry ? getActiveZones(currentChannel, true) : [];
+    const activeZonesCount = zones.filter((z) => z.enabled !== false).length;
     const selectedZone = zones.find((z) => z.id === selectedZoneId) || zones[0] || null;
     if (selectedZone) selectedZoneId = selectedZone.id;
 
@@ -1125,45 +1171,58 @@
     topRow.className = "tbk-sp-row";
 
     const nameBox = document.createElement("div");
+    const titleLine = document.createElement("div");
+    titleLine.className = "tbk-ch-title-line";
     const chTitle = document.createElement("div");
     chTitle.className = "tbk-sp-chname";
     chTitle.textContent = `@${currentChannel}`;
+    const liveDot = document.createElement("span");
+    const isChannelLive = Boolean(
+      config.globalEnabled && entry && entry.enabled !== false && activeZonesCount > 0 && !tempHidden
+    );
+    liveDot.className = "tbk-live-dot" + (isChannelLive ? " tbk-dot-on" : "");
+    titleLine.append(chTitle, liveDot);
+
     const chSub = document.createElement("div");
     chSub.className = "tbk-sp-sub";
+    const pluralZones =
+      activeZonesCount === 1
+        ? "1 активная зона"
+        : activeZonesCount >= 2 && activeZonesCount <= 4
+          ? `${activeZonesCount} активные зоны`
+          : `${activeZonesCount} активных зон`;
     chSub.textContent = !entry
-      ? "Не в списке — стрим не трогаем"
+      ? "Не в списке — чистый стрим"
       : entry.enabled === false
         ? "Блюр на этом канале выключен"
-        : `Активно зон: ${zones.filter((z) => z.enabled !== false).length}`;
-    nameBox.append(chTitle, chSub);
+        : pluralZones;
+    nameBox.append(titleLine, chSub);
     topRow.appendChild(nameBox);
 
     if (entry) {
-      const chToggleBtn = document.createElement("button");
-      chToggleBtn.type = "button";
-      chToggleBtn.className = "tbk-btn";
-      chToggleBtn.textContent = entry.enabled !== false ? "Канал ВКЛ" : "Канал ВЫКЛ";
-      chToggleBtn.style.borderColor =
-        entry.enabled !== false ? "rgba(0, 245, 212, 0.55)" : "rgba(255, 170, 70, 0.55)";
-      chToggleBtn.addEventListener("click", () => {
-        entry.enabled = entry.enabled === false;
-        saveConfig(true);
-        renderZones();
-      });
-      topRow.appendChild(chToggleBtn);
+      const chSw = makeToggleSwitch(
+        entry.enabled !== false,
+        (checked) => {
+          entry.enabled = checked;
+          saveConfig(true);
+          renderZones();
+        },
+        { title: "Включить или выключить блюр на этом канале" }
+      );
+      topRow.appendChild(chSw.el);
     }
 
     chCard.appendChild(topRow);
 
-    const actionRow = document.createElement("div");
-    actionRow.className = "tbk-sp-row";
-
     const drawBtn = document.createElement("button");
     drawBtn.type = "button";
-    drawBtn.style.flex = "1";
-    drawBtn.className = "tbk-btn " + (isEditing ? "tbk-btn-active-edit" : "tbk-btn-primary");
-    drawBtn.textContent = isEditing ? "Готово (скрыть рамки)" : "Двигать / рисовать на видео";
+    drawBtn.className = "tbk-btn tbk-btn-hero " + (isEditing ? "tbk-btn-active-edit" : "tbk-btn-primary");
+    drawBtn.innerHTML = `${TBK_ICONS.crosshair}<span>${isEditing ? "Готово (скрыть рамки)" : "Разметить на видео"}</span>`;
     drawBtn.addEventListener("click", () => setEditing(!isEditing));
+    chCard.appendChild(drawBtn);
+
+    const subActions = document.createElement("div");
+    subActions.className = "tbk-sp-grid-2";
 
     const addZoneBtn = document.createElement("button");
     addZoneBtn.type = "button";
@@ -1175,15 +1234,17 @@
     hideBtn.type = "button";
     hideBtn.className = "tbk-btn";
     hideBtn.title = "Временно скрыть или показать блюр (Alt+B)";
-    hideBtn.textContent = tempHidden ? "Показать" : "Скрыть";
+    hideBtn.innerHTML = `${tempHidden ? TBK_ICONS.eye : TBK_ICONS.eyeOff}<span>${tempHidden ? "Показать" : "Скрыть"}</span>`;
     hideBtn.addEventListener("click", () => toggleTempHidden());
 
-    actionRow.append(drawBtn, addZoneBtn, hideBtn);
-    chCard.appendChild(actionRow);
+    subActions.append(addZoneBtn, hideBtn);
+    chCard.appendChild(subActions);
+
+    sitePanelBody.appendChild(chCard);
 
     if (entry) {
       const sceneRow = document.createElement("div");
-      sceneRow.className = "tbk-sp-row";
+      sceneRow.className = "tbk-scene-strip";
 
       const presetSelect = document.createElement("select");
       presetSelect.className = "tbk-select";
@@ -1221,7 +1282,7 @@
       const exportChBtn = document.createElement("button");
       exportChBtn.type = "button";
       exportChBtn.className = "tbk-btn";
-      exportChBtn.textContent = "JSON";
+      exportChBtn.innerHTML = `${TBK_ICONS.download}<span>Экспорт JSON</span>`;
       exportChBtn.title = `Экспортировать конфиг только для @${currentChannel}`;
       exportChBtn.addEventListener("click", () => {
         downloadPackFile(`twitch-bk-blur-${currentChannel}.json`, buildPackPayload({ [currentChannel]: entry }));
@@ -1233,8 +1294,8 @@
       if (Object.keys(entry.presets).length > 1) {
         const delSceneBtn = document.createElement("button");
         delSceneBtn.type = "button";
-        delSceneBtn.className = "tbk-btn tbk-btn-danger";
-        delSceneBtn.textContent = "−";
+        delSceneBtn.className = "tbk-icon-btn tbk-icon-danger";
+        delSceneBtn.innerHTML = TBK_ICONS.trash;
         delSceneBtn.title = "Удалить текущую сцену";
         delSceneBtn.addEventListener("click", () => {
           delete entry.presets[entry.activePreset];
@@ -1246,10 +1307,8 @@
         sceneRow.appendChild(delSceneBtn);
       }
 
-      chCard.appendChild(sceneRow);
+      sitePanelBody.appendChild(sceneRow);
     }
-
-    sitePanelBody.appendChild(chCard);
 
     if (zones.length > 0 && selectedZone) {
       const zCard = document.createElement("div");
@@ -1281,29 +1340,31 @@
       labelInp.className = "tbk-input";
       labelInp.style.flex = "1";
       labelInp.value = selectedZone.label;
+      stopTwitchHotkeys(labelInp);
       labelInp.addEventListener("change", () => {
         selectedZone.label = labelInp.value.trim() || "Баннер";
         saveConfig(true);
         renderZones();
       });
 
-      const zEnableBtn = document.createElement("button");
-      zEnableBtn.type = "button";
-      zEnableBtn.className = "tbk-btn";
-      zEnableBtn.textContent = selectedZone.enabled !== false ? "ВКЛ" : "ВЫКЛ";
-      zEnableBtn.addEventListener("click", () => {
-        selectedZone.enabled = selectedZone.enabled === false;
-        saveConfig(true);
-        renderZones();
-      });
+      const zSwitch = makeToggleSwitch(
+        selectedZone.enabled !== false,
+        (checked) => {
+          selectedZone.enabled = checked;
+          saveConfig(true);
+          renderZones();
+        },
+        { title: "Включить или выключить эту зону" }
+      );
 
       const zDeleteBtn = document.createElement("button");
       zDeleteBtn.type = "button";
-      zDeleteBtn.className = "tbk-btn tbk-btn-danger";
-      zDeleteBtn.textContent = "Удалить";
+      zDeleteBtn.className = "tbk-icon-btn tbk-icon-danger";
+      zDeleteBtn.title = "Удалить зону";
+      zDeleteBtn.innerHTML = TBK_ICONS.trash;
       zDeleteBtn.addEventListener("click", () => deleteZone(selectedZone.id));
 
-      zHead.append(labelInp, zEnableBtn, zDeleteBtn);
+      zHead.append(labelInp, zSwitch.el, zDeleteBtn);
       zCard.appendChild(zHead);
 
       const slidersStack = document.createElement("div");
@@ -1326,6 +1387,7 @@
               const xp = Math.round(selectedZone.x * 1000) / 10;
               liveSliderRefs.x.input.value = String(xp);
               liveSliderRefs.x.valEl.textContent = `${xp.toFixed(1)}%`;
+              updateRangeFill(liveSliderRefs.x.input);
             }
           }
           updateZoneDomInPlace(selectedZone);
@@ -1349,6 +1411,7 @@
               const yp = Math.round(selectedZone.y * 1000) / 10;
               liveSliderRefs.y.input.value = String(yp);
               liveSliderRefs.y.valEl.textContent = `${yp.toFixed(1)}%`;
+              updateRangeFill(liveSliderRefs.y.input);
             }
           }
           updateZoneDomInPlace(selectedZone);
@@ -1463,7 +1526,7 @@
       for (const [txt, key] of quickDefs) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "tbk-btn";
+        b.className = "tbk-chip-btn";
         b.textContent = txt;
         b.addEventListener("click", () => {
           Object.assign(selectedZone, CORNER_TEMPLATES[key]);
@@ -1480,8 +1543,8 @@
     if (entry) {
       const resetChBtn = document.createElement("button");
       resetChBtn.type = "button";
-      resetChBtn.className = "tbk-btn tbk-btn-danger";
-      resetChBtn.textContent = `Убрать @${currentChannel} из списка БК (чистый стрим)`;
+      resetChBtn.className = "tbk-btn tbk-btn-subtle-danger";
+      resetChBtn.textContent = `Убрать @${currentChannel} из списка БК`;
       resetChBtn.addEventListener("click", () => {
         delete config.channels[currentChannel];
         selectedZoneId = null;
@@ -1551,7 +1614,7 @@
 
   function buildInPageIoCard() {
     const ioCard = document.createElement("div");
-    ioCard.className = "tbk-sp-card tbk-io-card";
+    ioCard.className = "tbk-sp-card";
 
     const statusEl = document.createElement("div");
     statusEl.className = "tbk-io-status";
@@ -1568,18 +1631,25 @@
       statusEl.style.display = "block";
     };
 
-    const expLabel = document.createElement("div");
-    expLabel.className = "tbk-io-label";
-    expLabel.textContent = "Экспорт / Импорт пака";
+    const headRow = document.createElement("div");
+    headRow.className = "tbk-io-head";
+    const titleEl = document.createElement("span");
+    titleEl.className = "tbk-io-title";
+    titleEl.textContent = "Пак конфигов · GitHub";
+
+    const togglePasteBtn = document.createElement("button");
+    togglePasteBtn.type = "button";
+    togglePasteBtn.className = "tbk-link-btn";
+    togglePasteBtn.textContent = "Вставить JSON";
+    headRow.append(titleEl, togglePasteBtn);
 
     const expRow = document.createElement("div");
-    expRow.className = "tbk-sp-row";
-    expRow.style.justifyContent = "flex-start";
+    expRow.className = "tbk-sp-grid-2";
 
     const expFileBtn = document.createElement("button");
     expFileBtn.type = "button";
-    expFileBtn.className = "tbk-btn tbk-btn-primary";
-    expFileBtn.textContent = "Скачать .json";
+    expFileBtn.className = "tbk-btn";
+    expFileBtn.innerHTML = `${TBK_ICONS.download}<span>Экспорт пака</span>`;
     expFileBtn.addEventListener("click", () => {
       const chCount = Object.keys(config.channels).length;
       downloadPackFile("twitch-bk-blur-pack.json", buildPackPayload());
@@ -1589,53 +1659,57 @@
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "tbk-btn";
-    copyBtn.textContent = "Копировать JSON";
+    copyBtn.innerHTML = `${TBK_ICONS.copy}<span>Копировать</span>`;
+    expRow.append(expFileBtn, copyBtn);
 
-    const divider = document.createElement("div");
-    divider.className = "tbk-io-divider";
-
-    const impTopRow = document.createElement("div");
-    impTopRow.className = "tbk-sp-row";
+    const impRow = document.createElement("div");
+    impRow.className = "tbk-sp-row";
 
     const impFileBtn = document.createElement("button");
     impFileBtn.type = "button";
     impFileBtn.className = "tbk-btn";
-    impFileBtn.textContent = "Выбрать .json";
+    impFileBtn.innerHTML = `${TBK_ICONS.file}<span>Файл .json</span>`;
 
     const impFileInput = document.createElement("input");
     impFileInput.type = "file";
     impFileInput.accept = "application/json,.json";
     impFileInput.style.display = "none";
 
-    const replaceLabel = document.createElement("label");
-    replaceLabel.className = "tbk-io-check";
-    replaceLabel.title = "Если включено — заменит все текущие каналы на каналы из пака";
-    const replaceToggle = document.createElement("input");
-    replaceToggle.type = "checkbox";
-    const replaceText = document.createElement("span");
-    replaceText.textContent = "Заменить всё";
-    replaceLabel.append(replaceToggle, replaceText);
-
-    impTopRow.append(impFileBtn, replaceLabel, impFileInput);
-
-    const urlRow = document.createElement("div");
-    urlRow.className = "tbk-sp-row";
     const urlInput = document.createElement("input");
     urlInput.type = "text";
     urlInput.className = "tbk-input";
     urlInput.style.flex = "1";
-    urlInput.placeholder = "Ссылка на GitHub или raw .json";
+    urlInput.placeholder = "GitHub / Raw URL";
     stopTwitchHotkeys(urlInput);
 
     const urlLoadBtn = document.createElement("button");
     urlLoadBtn.type = "button";
-    urlLoadBtn.className = "tbk-btn";
-    urlLoadBtn.textContent = "Загрузить";
-    urlRow.append(urlInput, urlLoadBtn);
+    urlLoadBtn.className = "tbk-icon-btn";
+    urlLoadBtn.title = "Загрузить пак по ссылке";
+    urlLoadBtn.innerHTML = TBK_ICONS.upload;
+
+    impRow.append(impFileBtn, impFileInput, urlInput, urlLoadBtn);
+
+    let replaceAllMode = false;
+    const replaceRow = document.createElement("div");
+    replaceRow.className = "tbk-io-replace-row";
+    const replaceSw = makeToggleSwitch(
+      false,
+      (val) => {
+        replaceAllMode = val;
+      },
+      { small: true, title: "Если включено — заменит все текущие каналы на каналы из пака" }
+    );
+    const replaceTxt = document.createElement("span");
+    replaceTxt.textContent = "Заменить всё";
+    replaceRow.append(replaceSw.el, replaceTxt);
+
+    const textareaWrap = document.createElement("div");
+    textareaWrap.className = "tbk-io-textarea-wrap";
 
     const textarea = document.createElement("textarea");
     textarea.className = "tbk-io-textarea";
-    textarea.placeholder = "Или вставь JSON конфига сюда...";
+    textarea.placeholder = "Вставь JSON пака сюда...";
     stopTwitchHotkeys(textarea);
 
     const textBtnRow = document.createElement("div");
@@ -1650,6 +1724,12 @@
     clearBtn.className = "tbk-btn";
     clearBtn.textContent = "Очистить";
     textBtnRow.append(applyTextBtn, clearBtn);
+    textareaWrap.append(textarea, textBtnRow);
+
+    togglePasteBtn.addEventListener("click", () => {
+      const open = textareaWrap.classList.toggle("tbk-show");
+      togglePasteBtn.textContent = open ? "Скрыть поле" : "Вставить JSON";
+    });
 
     const applyRawJson = (rawText) => {
       let rawObj;
@@ -1673,8 +1753,7 @@
       if (incomingNames.length === 0) {
         throw new Error("В JSON не найдено ни одного валидного канала.");
       }
-      const replaceAll = replaceToggle.checked;
-      if (replaceAll) {
+      if (replaceAllMode) {
         config.channels = {};
         selectedZoneId = null;
       }
@@ -1683,7 +1762,7 @@
       }
       saveConfig(true);
       renderZones();
-      const verb = replaceAll ? "Заменено" : "Импортировано";
+      const verb = replaceAllMode ? "Заменено" : "Импортировано";
       showToast(`${verb}: ${incomingNames.length} кан.`);
     };
 
@@ -1693,6 +1772,8 @@
         await navigator.clipboard.writeText(payload);
         setStatus("JSON пака скопирован в буфер обмена.");
       } catch {
+        textareaWrap.classList.add("tbk-show");
+        togglePasteBtn.textContent = "Скрыть поле";
         textarea.value = payload;
         textarea.focus();
         textarea.select();
@@ -1713,7 +1794,7 @@
       }
     });
 
-    urlLoadBtn.addEventListener("click", async () => {
+    const doLoadUrl = async () => {
       const rawUrl = toRawGithubUrl(urlInput.value);
       if (!rawUrl) {
         setStatus("Введи https:// ссылку на JSON или файл на GitHub.", true);
@@ -1730,6 +1811,14 @@
         setStatus(err?.message || "Не удалось загрузить пак по ссылке.", true);
       } finally {
         urlLoadBtn.disabled = false;
+      }
+    };
+
+    urlLoadBtn.addEventListener("click", doLoadUrl);
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        doLoadUrl();
       }
     });
 
@@ -1752,15 +1841,11 @@
       setStatus("");
     });
 
-    expRow.append(expFileBtn, copyBtn);
-    ioCard.append(expLabel, expRow, divider, impTopRow, urlRow, textarea, textBtnRow, statusEl);
+    ioCard.append(headRow, expRow, impRow, replaceRow, textareaWrap, statusEl);
     return ioCard;
   }
 
   function renderAllChannelsTab() {
-    const addCard = document.createElement("div");
-    addCard.className = "tbk-sp-card";
-
     const addRow = document.createElement("div");
     addRow.className = "tbk-sp-row";
 
@@ -1768,11 +1853,14 @@
     inp.type = "text";
     inp.className = "tbk-input";
     inp.style.flex = "1";
-    inp.placeholder = "Логин канала (bratishkinoff)";
+    inp.style.height = "33px";
+    inp.placeholder = "Логин или ссылка канала...";
+    stopTwitchHotkeys(inp);
 
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "tbk-btn tbk-btn-primary";
+    addBtn.style.height = "33px";
     addBtn.textContent = "+ Добавить";
 
     const doAdd = () => {
@@ -1792,8 +1880,7 @@
     });
 
     addRow.append(inp, addBtn);
-    addCard.appendChild(addRow);
-    sitePanelBody.appendChild(addCard);
+    sitePanelBody.appendChild(addRow);
 
     sitePanelBody.appendChild(buildInPageIoCard());
 
@@ -1811,42 +1898,62 @@
     for (const ch of names) {
       const entry = config.channels[ch];
       const activeCount = getActiveZones(ch, false).length;
+      const totalCount = getActiveZones(ch, true).length;
 
       const row = document.createElement("div");
       row.className = "tbk-ch-list-row";
 
-      const link = document.createElement("span");
-      link.className = "tbk-ch-list-name";
-      link.textContent = `@${ch} (${activeCount})`;
-      link.title = `Перейти на twitch.tv/${ch}`;
-      link.addEventListener("click", () => {
+      const info = document.createElement("div");
+      info.className = "tbk-ch-list-info";
+      info.title = `Перейти на twitch.tv/${ch}`;
+      info.addEventListener("click", () => {
         location.href = `https://www.twitch.tv/${ch}`;
       });
 
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.className = "tbk-btn";
-      toggleBtn.textContent = entry.enabled !== false ? "ВКЛ" : "ВЫКЛ";
-      toggleBtn.addEventListener("click", () => {
-        entry.enabled = entry.enabled === false;
-        saveConfig(true);
-        renderZones();
-      });
+      const link = document.createElement("span");
+      link.className = "tbk-ch-list-name";
+      link.textContent = `@${ch}`;
+
+      const sub = document.createElement("span");
+      sub.className = "tbk-ch-list-sub";
+      const zWord =
+        totalCount === 1 ? "1 зона" : totalCount >= 2 && totalCount <= 4 ? `${totalCount} зоны` : `${totalCount} зон`;
+      sub.textContent =
+        entry.enabled === false
+          ? `${zWord} · выключен`
+          : activeCount === totalCount
+            ? zWord
+            : `активно ${activeCount} из ${totalCount}`;
+
+      info.append(link, sub);
+
+      const actions = document.createElement("div");
+      actions.className = "tbk-ch-list-actions";
 
       const exportBtn = document.createElement("button");
       exportBtn.type = "button";
-      exportBtn.className = "tbk-btn";
-      exportBtn.textContent = "JSON";
+      exportBtn.className = "tbk-icon-btn";
+      exportBtn.innerHTML = TBK_ICONS.share;
       exportBtn.title = `Экспортировать конфиг @${ch}`;
       exportBtn.addEventListener("click", () => {
         downloadPackFile(`twitch-bk-blur-${ch}.json`, buildPackPayload({ [ch]: entry }));
         showToast(`Экспортирован @${ch}`);
       });
 
+      const chSwitch = makeToggleSwitch(
+        entry.enabled !== false,
+        (checked) => {
+          entry.enabled = checked;
+          saveConfig(true);
+          renderZones();
+        },
+        { title: `Включить или выключить блюр на @${ch}` }
+      );
+
       const delBtn = document.createElement("button");
       delBtn.type = "button";
-      delBtn.className = "tbk-btn tbk-btn-danger";
-      delBtn.textContent = "×";
+      delBtn.className = "tbk-icon-btn tbk-icon-danger";
+      delBtn.innerHTML = TBK_ICONS.trash;
       delBtn.title = "Удалить канал";
       delBtn.addEventListener("click", () => {
         delete config.channels[ch];
@@ -1854,7 +1961,8 @@
         renderZones();
       });
 
-      row.append(link, exportBtn, toggleBtn, delBtn);
+      actions.append(exportBtn, chSwitch.el, delBtn);
+      row.append(info, actions);
       sitePanelBody.appendChild(row);
     }
   }

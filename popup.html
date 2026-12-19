@@ -8,11 +8,14 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="icons/icon32.png" width="22" height="22" alt="" />
-      <div>
-        <h1>Twitch BK Blur</h1>
-        <span class="subtitle">Alt+B — скрыть · Alt+E — разметка</span>
-      </div>
+      <span class="brand-icon">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 2.5H3.5a1 1 0 0 0-1 1V5M11 2.5h1.5a1 1 0 0 1 1 1V5M5 13.5H3.5a1 1 0 0 1-1-1V11M11 13.5h1.5a1 1 0 0 0 1-1V11"/>
+          <rect x="5.5" y="5.5" width="5" height="5" rx="1"/>
+        </svg>
+      </span>
+      <h1>Twitch BK Blur</h1>
+      <span class="kbd-badge" title="Alt+B — мигнуть · Alt+E — разметка">Alt+B</span>
     </div>
     <label class="switch" title="Глобально включить или выключить блюр на Twitch">
       <input type="checkbox" id="globalToggle" checked />
@@ -23,102 +26,123 @@
   <section id="activeTabCard" class="card active-card hidden">
     <div class="active-header">
       <div>
-        <span class="eyebrow">Открытый канал</span>
-        <div class="active-channel-name" id="activeChannelName">@channel</div>
+        <div class="active-title-line">
+          <span class="active-channel-name" id="activeChannelName">@channel</span>
+          <span id="activeLiveDot" class="live-dot"></span>
+        </div>
+        <div id="activeStatusBadge" class="sub-text">Чистый стрим</div>
       </div>
-      <span id="activeStatusBadge" class="badge">Чистый</span>
     </div>
-    <div class="active-actions">
-      <button type="button" id="openStreamEditorBtn" class="btn btn-primary">
-        Разметить прямо на стриме
-      </button>
+    <button type="button" id="openStreamEditorBtn" class="btn btn-primary btn-hero">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/>
+      </svg>
+      <span>Разметить на видео</span>
+    </button>
+    <div class="grid-2">
+      <button type="button" id="quickAddActiveZoneBtn" class="btn">+ Зона</button>
       <button type="button" id="quickHideBtn" class="btn" title="Временно погасить или вернуть блюр (Alt+B)">
-        Мигнуть
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 2l12 12M6.6 6.7a2 2 0 0 0 2.7 2.7M4.2 4.3C2.8 5.3 1.8 6.8 1.5 8c.8 2.8 3.6 4.8 6.5 4.8 1.2 0 2.4-.4 3.4-1M6.5 3.3c.5-.1 1-.1 1.5-.1 2.9 0 5.7 2 6.5 4.8-.3 1-.9 2-1.8 2.8"/>
+        </svg>
+        <span>Скрыть</span>
       </button>
     </div>
   </section>
 
-  <section class="card add-card">
-    <form id="addChannelForm" class="add-row">
+  <form id="addChannelForm" class="add-row">
+    <input
+      type="text"
+      id="channelInput"
+      placeholder="Логин или ссылка канала..."
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <select id="cornerPresetSelect" title="Стартовая позиция первой зоны" class="hidden">
+      <option value="br">Прав. низ</option>
+      <option value="bl">Лев. низ</option>
+      <option value="tr">Прав. верх</option>
+      <option value="tl">Лев. верх</option>
+      <option value="bar">Полоса снизу</option>
+    </select>
+    <button type="submit" class="btn btn-primary">+ Добавить</button>
+  </form>
+  <div id="formError" class="error-msg hidden"></div>
+
+  <section id="ioPanel" class="card io-panel">
+    <div class="io-head">
+      <span class="io-title">Пак конфигов · GitHub</span>
+      <button type="button" id="toggleIoBtn" class="btn-link">Вставить JSON</button>
+    </div>
+
+    <div class="grid-2">
+      <button type="button" id="exportFileBtn" class="btn">
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2.5v7.5M5 7.2 8 10.2l3-3"/><path d="M2.8 12.8h10.4"/>
+        </svg>
+        <span>Экспорт пака</span>
+      </button>
+      <button type="button" id="copyJsonBtn" class="btn">
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>
+        </svg>
+        <span>Копировать</span>
+      </button>
+    </div>
+
+    <div class="io-url-row">
+      <button type="button" id="importFileBtn" class="btn">
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z"/><path d="M9 2.3v3.3h3.3"/>
+        </svg>
+        <span>Файл .json</span>
+      </button>
+      <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
       <input
         type="text"
-        id="channelInput"
-        placeholder="Логин или ссылка (например bratishkinoff)"
+        id="importUrlInput"
+        placeholder="GitHub / Raw URL"
         autocomplete="off"
         spellcheck="false"
       />
-      <select id="cornerPresetSelect" title="Стартовая позиция первой зоны">
-        <option value="br">Прав. низ</option>
-        <option value="bl">Лев. низ</option>
-        <option value="tr">Прав. верх</option>
-        <option value="tl">Лев. верх</option>
-        <option value="bar">Полоса снизу</option>
-      </select>
-      <button type="submit" class="btn btn-primary">+ Канал</button>
-    </form>
-    <div id="formError" class="error-msg hidden"></div>
+      <button type="button" id="importUrlBtn" class="icon-btn" title="Загрузить пак по ссылке">
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 10.5V3M5 5.8 8 2.8l3 3"/><path d="M2.8 12.8h10.4"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="io-replace-row">
+      <label class="switch switch-sm" title="Если включено — удалит текущие каналы и заменит их на каналы из пака">
+        <input type="checkbox" id="importReplaceToggle" />
+        <span class="slider"></span>
+      </label>
+      <span>Заменить всё</span>
+    </div>
+
+    <div id="ioPasteDrawer" class="io-paste-drawer hidden">
+      <textarea
+        id="importTextInput"
+        rows="3"
+        placeholder="Вставь JSON пака сюда..."
+        spellcheck="false"
+      ></textarea>
+      <div class="io-btn-row">
+        <button type="button" id="importTextBtn" class="btn btn-primary">Применить JSON</button>
+        <button type="button" id="clearIoTextBtn" class="btn">Очистить</button>
+      </div>
+    </div>
+
+    <div id="ioStatus" class="io-status hidden"></div>
   </section>
 
   <section class="channels-section">
     <div class="section-head">
       <span>Настроенные каналы (<span id="channelCount">0</span>)</span>
-      <div class="io-actions">
-        <button type="button" id="toggleIoBtn" class="btn-link">Пак / Импорт-Экспорт</button>
-      </div>
-    </div>
-
-    <div id="ioPanel" class="card io-panel hidden">
-      <div class="io-block">
-        <div class="io-label">Экспорт (для GitHub или переноса)</div>
-        <div class="io-btn-row">
-          <button type="button" id="exportFileBtn" class="btn btn-sm btn-primary">Скачать .json</button>
-          <button type="button" id="copyJsonBtn" class="btn btn-sm">Копировать JSON</button>
-        </div>
-      </div>
-
-      <div class="io-divider"></div>
-
-      <div class="io-block">
-        <div class="io-label-row">
-          <span class="io-label">Импорт пака</span>
-          <label class="io-check" title="Если включено — удалит текущие каналы и заменит их на каналы из пака">
-            <input type="checkbox" id="importReplaceToggle" />
-            <span>Заменить всё</span>
-          </label>
-        </div>
-        <div class="io-btn-row">
-          <button type="button" id="importFileBtn" class="btn btn-sm">Выбрать .json</button>
-          <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
-        </div>
-
-        <div class="io-url-row">
-          <input
-            type="text"
-            id="importUrlInput"
-            placeholder="Ссылка на GitHub или raw .json"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="button" id="importUrlBtn" class="btn btn-sm">Загрузить</button>
-        </div>
-
-        <textarea
-          id="importTextInput"
-          rows="3"
-          placeholder="Или вставь JSON конфига сюда..."
-          spellcheck="false"
-        ></textarea>
-        <div class="io-btn-row">
-          <button type="button" id="importTextBtn" class="btn btn-sm btn-primary">Применить JSON</button>
-          <button type="button" id="clearIoTextBtn" class="btn btn-sm">Очистить</button>
-        </div>
-      </div>
-
-      <div id="ioStatus" class="io-status hidden"></div>
     </div>
 
     <div id="emptyState" class="empty-state">
-      Пока ни один канал не добавлен — все стримы идут без изменений. Добавь канал выше или открой стрим и нажми кнопку разметки на плеере.
+      Пока ни один канал не добавлен — все стримы идут без изменений.
     </div>
 
     <div id="channelsList" class="channels-list"></div>

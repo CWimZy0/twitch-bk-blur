@@ -50,8 +50,10 @@
   const globalToggle = document.getElementById("globalToggle");
   const activeTabCard = document.getElementById("activeTabCard");
   const activeChannelName = document.getElementById("activeChannelName");
+  const activeLiveDot = document.getElementById("activeLiveDot");
   const activeStatusBadge = document.getElementById("activeStatusBadge");
   const openStreamEditorBtn = document.getElementById("openStreamEditorBtn");
+  const quickAddActiveZoneBtn = document.getElementById("quickAddActiveZoneBtn");
   const quickHideBtn = document.getElementById("quickHideBtn");
 
   const addChannelForm = document.getElementById("addChannelForm");
@@ -64,6 +66,7 @@
   const channelsList = document.getElementById("channelsList");
   const toggleIoBtn = document.getElementById("toggleIoBtn");
   const ioPanel = document.getElementById("ioPanel");
+  const ioPasteDrawer = document.getElementById("ioPasteDrawer");
   const exportFileBtn = document.getElementById("exportFileBtn");
   const copyJsonBtn = document.getElementById("copyJsonBtn");
   const importReplaceToggle = document.getElementById("importReplaceToggle");
@@ -75,6 +78,21 @@
   const importTextBtn = document.getElementById("importTextBtn");
   const clearIoTextBtn = document.getElementById("clearIoTextBtn");
   const ioStatus = document.getElementById("ioStatus");
+
+  const SVG_ICONS = {
+    share: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.3 2.7 7.5 8.5"/><path d="M12.5 9.5v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12.5v-7A1.5 1.5 0 0 1 4 4h3"/></svg>',
+    download: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.2 8 10.2l3-3"/><path d="M2.8 12.8h10.4"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.2h10M6.2 4.2V2.9a.7.7 0 0 1 .7-.7h2.2a.7.7 0 0 1 .7.7v1.3M4.3 4.2l.6 8.6a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8.6"/></svg>'
+  };
+
+  function updateSliderFill(inp) {
+    if (!inp) return;
+    const min = Number(inp.min) || 0;
+    const max = Number(inp.max) || 100;
+    const val = Number(inp.value) || 0;
+    const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+    inp.style.setProperty("--fill", `${pct.toFixed(2)}%`);
+  }
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -212,17 +230,23 @@
         : 0;
 
     if (!entry) {
-      activeStatusBadge.textContent = "Нет БК (чистый стрим)";
-      activeStatusBadge.classList.remove("badge-on");
+      activeStatusBadge.textContent = "Не в списке — чистый стрим";
+      activeLiveDot?.classList.remove("dot-on");
     } else if (entry.enabled === false || !config.globalEnabled) {
-      activeStatusBadge.textContent = "Выключен";
-      activeStatusBadge.classList.remove("badge-on");
+      activeStatusBadge.textContent = "Блюр выключен";
+      activeLiveDot?.classList.remove("dot-on");
     } else if (activeZones === 0) {
       activeStatusBadge.textContent = "0 активных зон";
-      activeStatusBadge.classList.remove("badge-on");
+      activeLiveDot?.classList.remove("dot-on");
     } else {
-      activeStatusBadge.textContent = `Блюр активен (${activeZones})`;
-      activeStatusBadge.classList.add("badge-on");
+      const zWord =
+        activeZones === 1
+          ? "1 активная зона"
+          : activeZones >= 2 && activeZones <= 4
+            ? `${activeZones} активные зоны`
+            : `${activeZones} активных зон`;
+      activeStatusBadge.textContent = zWord;
+      activeLiveDot?.classList.add("dot-on");
     }
   }
 
@@ -266,11 +290,23 @@
       const controls = document.createElement("div");
       controls.className = "ch-controls";
 
+      const quickExportBtn = document.createElement("button");
+      quickExportBtn.type = "button";
+      quickExportBtn.className = "icon-btn";
+      quickExportBtn.title = `Экспортировать конфиг @${ch}`;
+      quickExportBtn.innerHTML = SVG_ICONS.download;
+      quickExportBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const pack = buildPackPayload({ [ch]: entry });
+        downloadJsonFile(`twitch-bk-blur-${ch}.json`, pack);
+        showIoStatus(`Экспортирован @${ch}.`, false);
+      });
+
       const openLinkBtn = document.createElement("button");
       openLinkBtn.type = "button";
-      openLinkBtn.className = "btn btn-sm";
+      openLinkBtn.className = "icon-btn";
       openLinkBtn.title = `Открыть twitch.tv/${ch}`;
-      openLinkBtn.textContent = "Открыть";
+      openLinkBtn.innerHTML = SVG_ICONS.share;
       openLinkBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         chrome.tabs.create({ url: `https://www.twitch.tv/${ch}` });
@@ -290,7 +326,19 @@
       swSlider.className = "slider";
       swLabel.append(swInput, swSlider);
 
-      controls.append(openLinkBtn, swLabel);
+      const quickDelBtn = document.createElement("button");
+      quickDelBtn.type = "button";
+      quickDelBtn.className = "icon-btn icon-danger";
+      quickDelBtn.title = `Удалить @${ch}`;
+      quickDelBtn.innerHTML = SVG_ICONS.trash;
+      quickDelBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        delete config.channels[ch];
+        expandedChannels.delete(ch);
+        saveConfig(renderChannels);
+      });
+
+      controls.append(quickExportBtn, openLinkBtn, swLabel, quickDelBtn);
       head.append(titleGroup, controls);
 
       head.addEventListener("click", () => {
@@ -355,26 +403,14 @@
     exportChannelBtn.type = "button";
     exportChannelBtn.className = "btn btn-sm";
     exportChannelBtn.title = `Экспортировать конфиг только для @${ch}`;
-    exportChannelBtn.textContent = "JSON";
+    exportChannelBtn.innerHTML = `${SVG_ICONS.download}<span>JSON</span>`;
     exportChannelBtn.addEventListener("click", () => {
       const pack = buildPackPayload({ [ch]: entry });
       downloadJsonFile(`twitch-bk-blur-${ch}.json`, pack);
-      ioPanel.classList.remove("hidden");
       showIoStatus(`Экспортирован @${ch} (сцен: ${Object.keys(entry.presets).length}).`, false);
     });
 
-    const delChannelBtn = document.createElement("button");
-    delChannelBtn.type = "button";
-    delChannelBtn.className = "btn btn-sm btn-danger";
-    delChannelBtn.title = "Удалить канал из списка";
-    delChannelBtn.textContent = "Удалить";
-    delChannelBtn.addEventListener("click", () => {
-      delete config.channels[ch];
-      expandedChannels.delete(ch);
-      saveConfig(renderChannels);
-    });
-
-    sceneBar.append(sceneSelect, addZoneBtn, exportChannelBtn, delChannelBtn);
+    sceneBar.append(sceneSelect, addZoneBtn, exportChannelBtn);
     body.appendChild(sceneBar);
 
     preset.zones.forEach((zone, idx) => {
@@ -393,26 +429,30 @@
         saveConfig();
       });
 
-      const zToggle = document.createElement("button");
-      zToggle.type = "button";
-      zToggle.className = "btn btn-sm";
-      zToggle.textContent = zone.enabled !== false ? "ВКЛ" : "ВЫКЛ";
-      zToggle.addEventListener("click", () => {
-        zone.enabled = zone.enabled === false;
+      const zSw = document.createElement("label");
+      zSw.className = "switch";
+      const zSwInp = document.createElement("input");
+      zSwInp.type = "checkbox";
+      zSwInp.checked = zone.enabled !== false;
+      zSwInp.addEventListener("change", () => {
+        zone.enabled = zSwInp.checked;
         saveConfig(renderChannels);
       });
+      const zSwTrack = document.createElement("span");
+      zSwTrack.className = "slider";
+      zSw.append(zSwInp, zSwTrack);
 
       const zDel = document.createElement("button");
       zDel.type = "button";
-      zDel.className = "btn btn-sm btn-danger";
-      zDel.textContent = "×";
+      zDel.className = "icon-btn icon-danger";
+      zDel.innerHTML = SVG_ICONS.trash;
       zDel.title = "Удалить зону";
       zDel.addEventListener("click", () => {
         preset.zones = preset.zones.filter((item) => item.id !== zone.id);
         saveConfig(renderChannels);
       });
 
-      zTop.append(nameInput, zToggle, zDel);
+      zTop.append(nameInput, zSw, zDel);
       zCard.appendChild(zTop);
 
       const slidersWrap = document.createElement("div");
@@ -430,12 +470,14 @@
         inp.max = String(max);
         inp.step = String(step);
         inp.value = String(val);
+        updateSliderFill(inp);
         const valSpan = document.createElement("span");
         valSpan.className = "val";
         valSpan.textContent = formatFn(val);
         inp.addEventListener("input", () => {
           const parsed = Number(inp.value);
           valSpan.textContent = formatFn(parsed);
+          updateSliderFill(inp);
           onInput(parsed);
           saveConfig(null, false);
         });
@@ -462,6 +504,7 @@
               const xp = Math.round(zone.x * 1000) / 10;
               xRowRef.inp.value = String(xp);
               xRowRef.valSpan.textContent = `${xp.toFixed(1)}%`;
+              updateSliderFill(xRowRef.inp);
             }
           }
         }
@@ -482,6 +525,7 @@
               const yp = Math.round(zone.y * 1000) / 10;
               yRowRef.inp.value = String(yp);
               yRowRef.valSpan.textContent = `${yp.toFixed(1)}%`;
+              updateSliderFill(yRowRef.inp);
             }
           }
         }
@@ -557,7 +601,7 @@
       for (const [title, key] of quickDefs) {
         const qb = document.createElement("button");
         qb.type = "button";
-        qb.className = "btn btn-sm";
+        qb.className = "chip-btn";
         qb.textContent = title;
         qb.addEventListener("click", () => {
           Object.assign(zone, CORNER_TEMPLATES[key]);
@@ -620,6 +664,33 @@
       void chrome.runtime.lastError;
       window.close();
     });
+  });
+
+  quickAddActiveZoneBtn?.addEventListener("click", () => {
+    if (!activeTabChannel) return;
+    const tpl = CORNER_TEMPLATES[cornerPresetSelect.value] || CORNER_TEMPLATES.br;
+    if (!config.channels[activeTabChannel]) {
+      config.channels[activeTabChannel] = {
+        enabled: true,
+        activePreset: "default",
+        presets: {
+          default: {
+            name: "Основная",
+            zones: [normalizeZone({ id: uid(), label: "Баннер 1", ...tpl }, 0)]
+          }
+        }
+      };
+    } else {
+      const preset = getActivePreset(config.channels[activeTabChannel]);
+      preset.zones.push(
+        normalizeZone(
+          { id: uid(), label: `Баннер ${preset.zones.length + 1}`, ...tpl },
+          preset.zones.length
+        )
+      );
+    }
+    expandedChannels.add(activeTabChannel);
+    saveConfig(renderChannels);
   });
 
   quickHideBtn.addEventListener("click", () => {
@@ -737,7 +808,8 @@
   }
 
   toggleIoBtn.addEventListener("click", () => {
-    ioPanel.classList.toggle("hidden");
+    const isHidden = ioPasteDrawer.classList.toggle("hidden");
+    toggleIoBtn.textContent = isHidden ? "Вставить JSON" : "Скрыть поле";
   });
 
   exportFileBtn.addEventListener("click", () => {
@@ -752,6 +824,8 @@
       await navigator.clipboard.writeText(payload);
       showIoStatus("JSON пака скопирован в буфер обмена.", false);
     } catch {
+      ioPasteDrawer.classList.remove("hidden");
+      toggleIoBtn.textContent = "Скрыть поле";
       importTextInput.value = payload;
       importTextInput.select();
       showIoStatus("Нет доступа к буферу — JSON вставлен в поле ниже, нажми Ctrl+C.", false);
@@ -794,7 +868,7 @@
     showIoStatus("");
   });
 
-  importUrlBtn.addEventListener("click", async () => {
+  const doLoadFromUrl = async () => {
     const rawUrl = toRawGithubUrl(importUrlInput.value);
     if (!rawUrl) {
       showIoStatus("Введи корректную https:// ссылку на JSON или файл на GitHub.", true);
@@ -813,6 +887,14 @@
       showIoStatus(err?.message || "Не удалось загрузить пак по ссылке.", true);
     } finally {
       importUrlBtn.disabled = false;
+    }
+  };
+
+  importUrlBtn.addEventListener("click", doLoadFromUrl);
+  importUrlInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      doLoadFromUrl();
     }
   });
 
