@@ -1298,6 +1298,45 @@
             badge.appendChild(delBtn);
             zoneEl.appendChild(badge);
 
+            if (zone.id === selectedZoneId) {
+              const tb = document.createElement("div");
+              tb.className = "tbk-zone-toolbar";
+              if (zone.y * (frameBox.offsetHeight || 400) < 44) tb.classList.add("tbk-tb-below");
+              const mk = (icon, title, fn) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.title = title;
+                b.appendChild(createVectorIcon(icon));
+                b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+                b.addEventListener("click", (ev) => {
+                  ev.stopPropagation();
+                  fn();
+                });
+                return b;
+              };
+              tb.append(
+                mk("copy", "Дублировать зону", () => {
+                  const pr = getActivePresetObj(currentChannel);
+                  if (!pr) return;
+                  const copy = normalizeZone(
+                    { ...zone, id: uid(), label: `${zone.label} копия`, x: Math.min(zone.x + 0.03, 1 - zone.w), y: Math.min(zone.y + 0.03, 1 - zone.h) },
+                    pr.zones.length
+                  );
+                  pr.zones.push(copy);
+                  selectedZoneId = copy.id;
+                  saveConfig(true);
+                  renderZones();
+                }),
+                mk(zone.enabled === false ? "eyeOff" : "eye", "Включить / выключить блюр зоны", () => {
+                  zone.enabled = zone.enabled === false;
+                  saveConfig(true);
+                  renderZones();
+                }),
+                mk("trash", "Удалить зону (Delete)", () => deleteZone(zone.id))
+              );
+              zoneEl.appendChild(tb);
+            }
+
             const dirs = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
             for (const dir of dirs) {
               const h = document.createElement("div");
@@ -1712,6 +1751,52 @@
     sitePanelBody.className = "tbk-sp-body";
 
     sitePanel.append(header, tabs, sitePanelBody);
+
+    const resizer = document.createElement("div");
+    resizer.className = "tbk-sp-resizer";
+    resizer.title = "Потяни, чтобы изменить высоту окна";
+    resizer.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const startY = e.clientY;
+      const startH = sitePanel.getBoundingClientRect().height;
+      const top = sitePanel.getBoundingClientRect().top;
+      resizer.setPointerCapture(e.pointerId);
+      const onMove = (ev) => {
+        const h = clamp(startH + ev.clientY - startY, 220, window.innerHeight - top - 8);
+        sitePanel.style.height = `${h}px`;
+        sitePanel.style.maxHeight = "none";
+      };
+      const onUp = (ev) => {
+        resizer.releasePointerCapture(ev.pointerId);
+        resizer.removeEventListener("pointermove", onMove);
+        resizer.removeEventListener("pointerup", onUp);
+        resizer.removeEventListener("pointercancel", onUp);
+        try {
+          chrome.storage.local.set({ tbk_panel_h: Math.round(sitePanel.getBoundingClientRect().height) });
+        } catch {}
+      };
+      resizer.addEventListener("pointermove", onMove);
+      resizer.addEventListener("pointerup", onUp);
+      resizer.addEventListener("pointercancel", onUp);
+    });
+    resizer.addEventListener("dblclick", () => {
+      sitePanel.style.height = "";
+      sitePanel.style.maxHeight = "";
+      try {
+        chrome.storage.local.remove("tbk_panel_h");
+      } catch {}
+    });
+    chrome.storage.local.get(["tbk_panel_h"], (r) => {
+      void chrome.runtime.lastError;
+      const h = Number(r?.tbk_panel_h);
+      if (h >= 220 && sitePanel) {
+        sitePanel.style.height = `${Math.min(h, window.innerHeight - 20)}px`;
+        sitePanel.style.maxHeight = "none";
+      }
+    });
+    sitePanel.appendChild(resizer);
     getPanelMountRoot().appendChild(sitePanel);
   }
 
