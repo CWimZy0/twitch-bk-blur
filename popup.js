@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "tbk_config_v1";
 
-  const RESERVED_ROUTES = new Set([
+  const TWITCH_RESERVED_ROUTES = new Set([
     "directory",
     "videos",
     "downloads",
@@ -32,6 +32,41 @@
     "recap"
   ]);
 
+  const YOUTUBE_RESERVED_ROUTES = new Set([
+    "watch",
+    "results",
+    "feed",
+    "shorts",
+    "playlist",
+    "gaming",
+    "live",
+    "premium",
+    "account",
+    "account_notifications",
+    "account_playback",
+    "account_privacy",
+    "account_sharing",
+    "account_advanced",
+    "reporthistory",
+    "hashtag",
+    "channel",
+    "c",
+    "user",
+    "embed",
+    "clip",
+    "podcasts",
+    "courses",
+    "paid_memberships",
+    "ads",
+    "about",
+    "howyoutubeworks",
+    "new",
+    "t",
+    "logout",
+    "signin",
+    "post"
+  ]);
+
   const CORNER_TEMPLATES = {
     br: { x: 0.74, y: 0.83, w: 0.23, h: 0.13 },
     bl: { x: 0.03, y: 0.83, w: 0.23, h: 0.13 },
@@ -40,14 +75,34 @@
     bar: { x: 0.2, y: 0.9, w: 0.6, h: 0.08 }
   };
 
-  let config = { globalEnabled: true, channels: {} };
+  let rootConfig = {
+    schemaVersion: 2,
+    uiMode: "twitch",
+    twitch: { globalEnabled: true, channels: {} },
+    youtube: { globalEnabled: true, channels: {} }
+  };
+
+  let currentMode = "twitch"; // "twitch" | "youtube"
   let activeTabId = null;
+  let activeTabPlatform = null; // "twitch" | "youtube" | null
   let activeTabChannel = null;
-  const expandedChannels = new Set();
+
+  const expandedChannels = {
+    twitch: new Set(),
+    youtube: new Set()
+  };
+
   let suppressStorageEcho = false;
   let saveTimer = null;
 
+  const brandTitle = document.getElementById("brandTitle");
+  const modeToggle = document.getElementById("modeToggle");
+  const modeIconTwitch = document.getElementById("modeIconTwitch");
+  const modeIconYoutube = document.getElementById("modeIconYoutube");
+
   const globalToggle = document.getElementById("globalToggle");
+  const platformEnableText = document.getElementById("platformEnableText");
+
   const activeTabCard = document.getElementById("activeTabCard");
   const activeChannelName = document.getElementById("activeChannelName");
   const activeLiveDot = document.getElementById("activeLiveDot");
@@ -64,8 +119,8 @@
   const channelCount = document.getElementById("channelCount");
   const emptyState = document.getElementById("emptyState");
   const channelsList = document.getElementById("channelsList");
+  const ioTitle = document.getElementById("ioTitle");
   const toggleIoBtn = document.getElementById("toggleIoBtn");
-  const ioPanel = document.getElementById("ioPanel");
   const ioPasteDrawer = document.getElementById("ioPasteDrawer");
   const exportFileBtn = document.getElementById("exportFileBtn");
   const copyJsonBtn = document.getElementById("copyJsonBtn");
@@ -85,6 +140,36 @@
     trash: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.2h10M6.2 4.2V2.9a.7.7 0 0 1 .7-.7h2.2a.7.7 0 0 1 .7.7v1.3M4.3 4.2l.6 8.6a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8.6"/></svg>'
   };
 
+  function getActiveConfig() {
+    return rootConfig[currentMode];
+  }
+
+  function getExpandedSet() {
+    return expandedChannels[currentMode];
+  }
+
+  function isYoutubeChannelId(slug) {
+    return /^UC[A-Za-z0-9_-]{22}$/.test(String(slug || ""));
+  }
+
+  function formatChannelDisplay(slug, platform = currentMode) {
+    if (!slug) return "";
+    if (platform === "youtube" && isYoutubeChannelId(slug)) {
+      return slug;
+    }
+    return `@${slug}`;
+  }
+
+  function buildChannelUrl(slug, platform = currentMode) {
+    if (platform === "youtube") {
+      if (isYoutubeChannelId(slug)) {
+        return `https://www.youtube.com/channel/${slug}`;
+      }
+      return `https://www.youtube.com/@${encodeURIComponent(slug)}`;
+    }
+    return `https://www.twitch.tv/${slug}`;
+  }
+
   function updateSliderFill(inp) {
     if (!inp) return;
     const min = Number(inp.min) || 0;
@@ -102,7 +187,7 @@
     return "z_" + Math.random().toString(36).slice(2, 9);
   }
 
-  function parseChannelInput(raw) {
+  function parseTwitchInput(raw) {
     if (!raw) return null;
     let s = String(raw).trim().toLowerCase();
     if (!s) return null;
@@ -114,7 +199,7 @@
           s = (u.searchParams.get("channel") || "").toLowerCase();
         } else {
           const parts = u.pathname.split("/").filter(Boolean);
-          s = (parts[0] === "moderator" || parts[0] === "popout") ? (parts[1] || "") : (parts[0] || "");
+          s = parts[0] === "moderator" || parts[0] === "popout" ? parts[1] || "" : parts[0] || "";
         }
       } catch {
         return null;
@@ -122,8 +207,65 @@
     }
     s = s.replace(/^@+/, "").split(/[/?#]/)[0];
     if (!/^[a-z0-9_]{2,26}$/.test(s)) return null;
-    if (RESERVED_ROUTES.has(s)) return null;
+    if (TWITCH_RESERVED_ROUTES.has(s)) return null;
     return s;
+  }
+
+  function parseYoutubeInput(raw) {
+    if (!raw) return null;
+    let s = String(raw).trim();
+    if (!s) return null;
+
+    if (/youtube\.com|youtu\.be/i.test(s) || /^https?:\/\//i.test(s)) {
+      try {
+        const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+        const u = new URL(withProto);
+        const host = u.hostname.toLowerCase();
+        if (!host.endsWith("youtube.com")) return null;
+        const parts = u.pathname.split("/").filter(Boolean);
+        if (parts.length === 0) return null;
+
+        const first = decodeURIComponent(parts[0]);
+        if (first.startsWith("@")) {
+          s = first.slice(1);
+        } else if (first.toLowerCase() === "channel" && parts[1]) {
+          const cid = decodeURIComponent(parts[1]).trim();
+          if (isYoutubeChannelId(cid)) return cid;
+          return null;
+        } else if ((first.toLowerCase() === "c" || first.toLowerCase() === "user") && parts[1]) {
+          s = decodeURIComponent(parts[1]);
+        } else if (!YOUTUBE_RESERVED_ROUTES.has(first.toLowerCase())) {
+          s = first;
+        } else {
+          return null;
+        }
+      } catch {
+        return null;
+      }
+    }
+
+    try {
+      s = decodeURIComponent(s);
+    } catch {}
+
+    s = s.trim();
+    if (s.startsWith("channel/")) {
+      const cid = s.slice("channel/".length).split(/[/?#]/)[0];
+      if (isYoutubeChannelId(cid)) return cid;
+    }
+
+    const rawNoAt = s.replace(/^@+/, "").split(/[/?#]/)[0].trim();
+    if (!rawNoAt) return null;
+    if (isYoutubeChannelId(rawNoAt)) return rawNoAt;
+
+    const lower = rawNoAt.toLowerCase();
+    if (YOUTUBE_RESERVED_ROUTES.has(lower)) return null;
+    if (!/^[\p{L}\p{N}._-]{2,45}$/u.test(lower)) return null;
+    return lower;
+  }
+
+  function parseChannelInput(raw, platform = currentMode) {
+    return platform === "youtube" ? parseYoutubeInput(raw) : parseTwitchInput(raw);
   }
 
   function normalizeZone(z, idx = 0) {
@@ -146,14 +288,14 @@
     };
   }
 
-  function normalizeConfig(raw) {
+  function normalizePlatformConfig(raw, platform) {
     const out = {
       globalEnabled: raw?.globalEnabled !== false,
       channels: {}
     };
     if (raw?.channels && typeof raw.channels === "object") {
       for (const [k, entry] of Object.entries(raw.channels)) {
-        const slug = parseChannelInput(k);
+        const slug = parseChannelInput(k, platform);
         if (!slug || !entry || typeof entry !== "object") continue;
         const presets = {};
         if (entry.presets && typeof entry.presets === "object" && Object.keys(entry.presets).length > 0) {
@@ -180,10 +322,29 @@
     return out;
   }
 
+  function normalizeRootConfig(raw) {
+    const out = {
+      schemaVersion: 2,
+      uiMode: raw?.uiMode === "youtube" ? "youtube" : "twitch",
+      twitch: { globalEnabled: true, channels: {} },
+      youtube: { globalEnabled: true, channels: {} }
+    };
+    if (!raw || typeof raw !== "object") {
+      return out;
+    }
+    if (raw.twitch || raw.youtube) {
+      out.twitch = normalizePlatformConfig(raw.twitch, "twitch");
+      out.youtube = normalizePlatformConfig(raw.youtube, "youtube");
+    } else if (raw.channels || typeof raw.globalEnabled === "boolean") {
+      out.twitch = normalizePlatformConfig(raw, "twitch");
+    }
+    return out;
+  }
+
   function saveConfig(cb, immediate = true) {
     const writeNow = () => {
       suppressStorageEcho = true;
-      chrome.storage.local.set({ [STORAGE_KEY]: config }, () => {
+      chrome.storage.local.set({ [STORAGE_KEY]: rootConfig }, () => {
         setTimeout(() => {
           suppressStorageEcho = false;
         }, 80);
@@ -215,24 +376,67 @@
     return entry.presets[entry.activePreset] || Object.values(entry.presets)[0];
   }
 
+  function applyThemeAndTexts() {
+    const isYt = currentMode === "youtube";
+    document.body.dataset.platform = currentMode;
+    modeToggle.checked = isYt;
+    brandTitle.textContent = isYt ? "YouTube Sponsor Blur" : "Twitch Sponsor Blur";
+    channelInput.placeholder = isYt
+      ? "@хэндл или ссылка youtube.com/..."
+      : "Логин или ссылка twitch.tv/...";
+    ioTitle.textContent = isYt
+      ? "Пак конфигов YouTube · GitHub"
+      : "Пак конфигов Twitch · GitHub";
+    emptyState.textContent = isYt
+      ? "Пока ни один канал YouTube не добавлен — все видео идут без изменений."
+      : "Пока ни один канал Twitch не добавлен — все стримы идут без изменений.";
+
+    const cfg = getActiveConfig();
+    globalToggle.checked = cfg.globalEnabled;
+    platformEnableText.textContent = cfg.globalEnabled
+      ? isYt
+        ? "YouTube вкл"
+        : "Twitch вкл"
+      : isYt
+        ? "YouTube выкл"
+        : "Twitch выкл";
+  }
+
+  function setMode(nextMode, persist = true) {
+    currentMode = nextMode === "youtube" ? "youtube" : "twitch";
+    rootConfig.uiMode = currentMode;
+    showError("");
+    showIoStatus("");
+    if (persist) {
+      saveConfig(renderChannels);
+    } else {
+      renderChannels();
+    }
+  }
+
   function renderActiveTabCard() {
-    if (!activeTabChannel) {
+    if (!activeTabChannel || activeTabPlatform !== currentMode) {
       activeTabCard.classList.add("hidden");
       return;
     }
-    activeTabCard.classList.remove("hidden");
-    activeChannelName.textContent = `@${activeTabChannel}`;
 
-    const entry = config.channels[activeTabChannel];
+    const cfg = getActiveConfig();
+    const isYt = currentMode === "youtube";
+    activeTabCard.classList.remove("hidden");
+    activeChannelName.textContent = formatChannelDisplay(activeTabChannel, currentMode);
+
+    const entry = cfg.channels[activeTabChannel];
     const activeZones =
       entry && entry.enabled !== false
         ? (getActivePreset(entry)?.zones || []).filter((z) => z.enabled !== false).length
         : 0;
 
     if (!entry) {
-      activeStatusBadge.textContent = "Не в списке — чистый стрим";
+      activeStatusBadge.textContent = isYt
+        ? "Не в списке — чистое видео"
+        : "Не в списке — чистый стрим";
       activeLiveDot?.classList.remove("dot-on");
-    } else if (entry.enabled === false || !config.globalEnabled) {
+    } else if (entry.enabled === false || !cfg.globalEnabled) {
       activeStatusBadge.textContent = "Блюр выключен";
       activeLiveDot?.classList.remove("dot-on");
     } else if (activeZones === 0) {
@@ -250,13 +454,21 @@
     }
   }
 
+  function getFilePrefix() {
+    return currentMode === "youtube" ? "youtube-sponsor-blur" : "twitch-sponsor-blur";
+  }
+
   function renderChannels() {
-    globalToggle.checked = config.globalEnabled;
+    applyThemeAndTexts();
     renderActiveTabCard();
 
-    const names = Object.keys(config.channels).sort((a, b) => {
-      if (a === activeTabChannel) return -1;
-      if (b === activeTabChannel) return 1;
+    const cfg = getActiveConfig();
+    const expSet = getExpandedSet();
+    const currentTabMatch = activeTabPlatform === currentMode ? activeTabChannel : null;
+
+    const names = Object.keys(cfg.channels).sort((a, b) => {
+      if (a === currentTabMatch) return -1;
+      if (b === currentTabMatch) return 1;
       return a.localeCompare(b);
     });
 
@@ -265,14 +477,15 @@
     channelsList.innerHTML = "";
 
     for (const ch of names) {
-      const entry = config.channels[ch];
+      const displayCh = formatChannelDisplay(ch);
+      const entry = cfg.channels[ch];
       const preset = getActivePreset(entry);
       const zones = preset?.zones || [];
       const activeZonesCount = zones.filter((z) => z.enabled !== false).length;
-      const isExpanded = expandedChannels.has(ch);
+      const isExpanded = expSet.has(ch);
 
       const card = document.createElement("div");
-      card.className = "ch-item" + (ch === activeTabChannel ? " ch-current" : "");
+      card.className = "ch-item" + (ch === currentTabMatch ? " ch-current" : "");
 
       const head = document.createElement("div");
       head.className = "ch-head";
@@ -281,7 +494,7 @@
       titleGroup.className = "ch-title-group";
       const nameEl = document.createElement("span");
       nameEl.className = "ch-name";
-      nameEl.textContent = `@${ch}`;
+      nameEl.textContent = displayCh;
       const metaEl = document.createElement("span");
       metaEl.className = "ch-meta";
       metaEl.textContent = `${preset?.name || "Основная"} · зон: ${activeZonesCount}/${zones.length}`;
@@ -293,23 +506,23 @@
       const quickExportBtn = document.createElement("button");
       quickExportBtn.type = "button";
       quickExportBtn.className = "icon-btn";
-      quickExportBtn.title = `Экспортировать конфиг @${ch}`;
+      quickExportBtn.title = `Экспортировать конфиг ${displayCh}`;
       quickExportBtn.innerHTML = SVG_ICONS.download;
       quickExportBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const pack = buildPackPayload({ [ch]: entry });
-        downloadJsonFile(`twitch-bk-blur-${ch}.json`, pack);
-        showIoStatus(`Экспортирован @${ch}.`, false);
+        downloadJsonFile(`${getFilePrefix()}-${ch}.json`, pack);
+        showIoStatus(`Экспортирован ${displayCh}.`, false);
       });
 
       const openLinkBtn = document.createElement("button");
       openLinkBtn.type = "button";
       openLinkBtn.className = "icon-btn";
-      openLinkBtn.title = `Открыть twitch.tv/${ch}`;
+      openLinkBtn.title = `Открыть канал ${displayCh}`;
       openLinkBtn.innerHTML = SVG_ICONS.share;
       openLinkBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        chrome.tabs.create({ url: `https://www.twitch.tv/${ch}` });
+        chrome.tabs.create({ url: buildChannelUrl(ch) });
       });
 
       const swLabel = document.createElement("label");
@@ -329,12 +542,12 @@
       const quickDelBtn = document.createElement("button");
       quickDelBtn.type = "button";
       quickDelBtn.className = "icon-btn icon-danger";
-      quickDelBtn.title = `Удалить @${ch}`;
+      quickDelBtn.title = `Удалить ${displayCh}`;
       quickDelBtn.innerHTML = SVG_ICONS.trash;
       quickDelBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        delete config.channels[ch];
-        expandedChannels.delete(ch);
+        delete cfg.channels[ch];
+        expSet.delete(ch);
         saveConfig(renderChannels);
       });
 
@@ -342,10 +555,10 @@
       head.append(titleGroup, controls);
 
       head.addEventListener("click", () => {
-        if (expandedChannels.has(ch)) {
-          expandedChannels.delete(ch);
+        if (expSet.has(ch)) {
+          expSet.delete(ch);
         } else {
-          expandedChannels.add(ch);
+          expSet.add(ch);
         }
         renderChannels();
       });
@@ -361,6 +574,7 @@
   }
 
   function buildChannelEditorBody(ch, entry, preset) {
+    const displayCh = formatChannelDisplay(ch);
     const body = document.createElement("div");
     body.className = "ch-body";
 
@@ -402,12 +616,12 @@
     const exportChannelBtn = document.createElement("button");
     exportChannelBtn.type = "button";
     exportChannelBtn.className = "btn btn-sm";
-    exportChannelBtn.title = `Экспортировать конфиг только для @${ch}`;
+    exportChannelBtn.title = `Экспортировать конфиг только для ${displayCh}`;
     exportChannelBtn.innerHTML = `${SVG_ICONS.download}<span>JSON</span>`;
     exportChannelBtn.addEventListener("click", () => {
       const pack = buildPackPayload({ [ch]: entry });
-      downloadJsonFile(`twitch-bk-blur-${ch}.json`, pack);
-      showIoStatus(`Экспортирован @${ch} (сцен: ${Object.keys(entry.presets).length}).`, false);
+      downloadJsonFile(`${getFilePrefix()}-${ch}.json`, pack);
+      showIoStatus(`Экспортирован ${displayCh} (сцен: ${Object.keys(entry.presets).length}).`, false);
     });
 
     sceneBar.append(sceneSelect, addZoneBtn, exportChannelBtn);
@@ -617,23 +831,49 @@
     return body;
   }
 
+  // Переключение фиолетового / красного режима (НЕ выключает блюр!)
+  modeToggle.addEventListener("change", () => {
+    setMode(modeToggle.checked ? "youtube" : "twitch", true);
+  });
+
+  modeIconTwitch.addEventListener("click", () => {
+    if (currentMode !== "twitch") setMode("twitch", true);
+  });
+
+  modeIconYoutube.addEventListener("click", () => {
+    if (currentMode !== "youtube") setMode("youtube", true);
+  });
+
+  // Отдельный аккуратный переключатель активности выбранной площадки
   globalToggle.addEventListener("change", () => {
-    config.globalEnabled = globalToggle.checked;
+    const cfg = getActiveConfig();
+    cfg.globalEnabled = globalToggle.checked;
     saveConfig(renderChannels);
   });
 
   addChannelForm.addEventListener("submit", (e) => {
     e.preventDefault();
     showError("");
-    const slug = parseChannelInput(channelInput.value);
+    const rawVal = channelInput.value.trim();
+    const slug = parseChannelInput(rawVal, currentMode);
     if (!slug) {
-      showError("Введи корректный логин канала или ссылку twitch.tv/...");
+      if (currentMode === "youtube" && /\/watch\b|youtu\.be\//i.test(rawVal)) {
+        showError("Вставь @хэндл или ссылку на сам канал YouTube (на открытом видео жми «+ Зона»).");
+      } else {
+        showError(
+          currentMode === "youtube"
+            ? "Введи корректный @хэндл или ссылку на канал youtube.com/@..."
+            : "Введи корректный логин канала или ссылку twitch.tv/..."
+        );
+      }
       return;
     }
 
+    const cfg = getActiveConfig();
+    const expSet = getExpandedSet();
     const tpl = CORNER_TEMPLATES[cornerPresetSelect.value] || CORNER_TEMPLATES.br;
-    if (!config.channels[slug]) {
-      config.channels[slug] = {
+    if (!cfg.channels[slug]) {
+      cfg.channels[slug] = {
         enabled: true,
         activePreset: "default",
         presets: {
@@ -644,7 +884,7 @@
         }
       };
     } else {
-      const preset = getActivePreset(config.channels[slug]);
+      const preset = getActivePreset(cfg.channels[slug]);
       preset.zones.push(
         normalizeZone(
           { id: uid(), label: `Баннер ${preset.zones.length + 1}`, ...tpl },
@@ -654,12 +894,12 @@
     }
 
     channelInput.value = "";
-    expandedChannels.add(slug);
+    expSet.add(slug);
     saveConfig(renderChannels);
   });
 
   openStreamEditorBtn.addEventListener("click", () => {
-    if (!activeTabId) return;
+    if (!activeTabId || activeTabPlatform !== currentMode) return;
     chrome.tabs.sendMessage(activeTabId, { type: "TBK_SET_EDITING", editing: true }, () => {
       void chrome.runtime.lastError;
       window.close();
@@ -667,10 +907,12 @@
   });
 
   quickAddActiveZoneBtn?.addEventListener("click", () => {
-    if (!activeTabChannel) return;
+    if (!activeTabChannel || activeTabPlatform !== currentMode) return;
+    const cfg = getActiveConfig();
+    const expSet = getExpandedSet();
     const tpl = CORNER_TEMPLATES[cornerPresetSelect.value] || CORNER_TEMPLATES.br;
-    if (!config.channels[activeTabChannel]) {
-      config.channels[activeTabChannel] = {
+    if (!cfg.channels[activeTabChannel]) {
+      cfg.channels[activeTabChannel] = {
         enabled: true,
         activePreset: "default",
         presets: {
@@ -681,7 +923,7 @@
         }
       };
     } else {
-      const preset = getActivePreset(config.channels[activeTabChannel]);
+      const preset = getActivePreset(cfg.channels[activeTabChannel]);
       preset.zones.push(
         normalizeZone(
           { id: uid(), label: `Баннер ${preset.zones.length + 1}`, ...tpl },
@@ -689,12 +931,12 @@
         )
       );
     }
-    expandedChannels.add(activeTabChannel);
+    expSet.add(activeTabChannel);
     saveConfig(renderChannels);
   });
 
   quickHideBtn.addEventListener("click", () => {
-    if (!activeTabId) return;
+    if (!activeTabId || activeTabPlatform !== currentMode) return;
     chrome.tabs.sendMessage(activeTabId, { type: "TBK_TOGGLE_TEMP_HIDDEN" }, () => {
       void chrome.runtime.lastError;
     });
@@ -712,12 +954,17 @@
     ioStatus.classList.add(isError ? "err" : "ok");
   }
 
-  function buildPackPayload(channelsSubset = config.channels) {
+  function buildPackPayload(channelsSubset = getActiveConfig().channels) {
+    const cfg = getActiveConfig();
     return {
-      format: "twitch-bk-blur-pack",
-      version: 1,
+      format:
+        currentMode === "youtube"
+          ? "youtube-sponsor-blur-pack"
+          : "twitch-sponsor-blur-pack",
+      platform: currentMode,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      globalEnabled: config.globalEnabled,
+      globalEnabled: cfg.globalEnabled,
       channels: channelsSubset
     };
   }
@@ -773,31 +1020,51 @@
       throw new Error("JSON должен быть объектом конфига.");
     }
 
-    // Поддержка формата { channel: "name", entry: { ... } }
+    // Если пак явно помечен платформой (twitch/youtube), можно импортировать прямо в неё
+    let targetPlatform = currentMode;
+    if (rawObj.platform === "youtube" || rawObj.format === "youtube-sponsor-blur-pack") {
+      targetPlatform = "youtube";
+    } else if (
+      rawObj.platform === "twitch" ||
+      rawObj.format === "twitch-sponsor-blur-pack" ||
+      rawObj.format === "twitch-bk-blur-pack"
+    ) {
+      targetPlatform = "twitch";
+    }
+
     let normalizedSource = rawObj;
-    if (rawObj.channel && rawObj.entry && !rawObj.channels) {
+    if (rawObj[targetPlatform] && typeof rawObj[targetPlatform] === "object") {
+      normalizedSource = rawObj[targetPlatform];
+    } else if (rawObj.channel && rawObj.entry && !rawObj.channels) {
       normalizedSource = {
-        globalEnabled: config.globalEnabled,
+        globalEnabled: rootConfig[targetPlatform].globalEnabled,
         channels: { [rawObj.channel]: rawObj.entry }
       };
     }
 
-    const parsed = normalizeConfig(normalizedSource);
+    const parsed = normalizePlatformConfig(normalizedSource, targetPlatform);
     const incomingNames = Object.keys(parsed.channels);
     if (incomingNames.length === 0) {
       throw new Error("В JSON не найдено ни одного валидного канала.");
     }
 
+    if (targetPlatform !== currentMode) {
+      currentMode = targetPlatform;
+      rootConfig.uiMode = targetPlatform;
+    }
+
+    const cfg = rootConfig[targetPlatform];
+    const expSet = expandedChannels[targetPlatform];
     const replaceAll = importReplaceToggle.checked;
     if (replaceAll) {
-      config.channels = {};
-      expandedChannels.clear();
+      cfg.channels = {};
+      expSet.clear();
     }
     for (const [ch, entry] of Object.entries(parsed.channels)) {
-      config.channels[ch] = entry;
+      cfg.channels[ch] = entry;
     }
-    if (activeTabChannel && config.channels[activeTabChannel]) {
-      expandedChannels.add(activeTabChannel);
+    if (activeTabPlatform === targetPlatform && activeTabChannel && cfg.channels[activeTabChannel]) {
+      expSet.add(activeTabChannel);
     }
 
     const zonesCount = countZonesInChannels(parsed.channels);
@@ -813,9 +1080,10 @@
   });
 
   exportFileBtn.addEventListener("click", () => {
-    const chCount = Object.keys(config.channels).length;
-    downloadJsonFile("twitch-bk-blur-pack.json", buildPackPayload());
-    showIoStatus(`Скачан пак: каналов ${chCount}, зон ${countZonesInChannels(config.channels)}.`, false);
+    const cfg = getActiveConfig();
+    const chCount = Object.keys(cfg.channels).length;
+    downloadJsonFile(`${getFilePrefix()}-pack.json`, buildPackPayload());
+    showIoStatus(`Скачан пак: каналов ${chCount}, зон ${countZonesInChannels(cfg.channels)}.`, false);
   });
 
   copyJsonBtn.addEventListener("click", async () => {
@@ -900,26 +1168,51 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[STORAGE_KEY] && !suppressStorageEcho) {
-      config = normalizeConfig(changes[STORAGE_KEY].newValue);
+      rootConfig = normalizeRootConfig(changes[STORAGE_KEY].newValue);
       renderChannels();
     }
   });
 
+  function detectTabPlatform(url) {
+    if (!url) return null;
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      if (host === "twitch.tv" || host.endsWith(".twitch.tv")) return "twitch";
+      if (host === "youtube.com" || host.endsWith(".youtube.com")) return "youtube";
+    } catch {}
+    return null;
+  }
+
   chrome.storage.local.get([STORAGE_KEY], (res) => {
-    config = normalizeConfig(res?.[STORAGE_KEY]);
+    rootConfig = normalizeRootConfig(res?.[STORAGE_KEY]);
+    currentMode = rootConfig.uiMode;
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tab = tabs?.[0];
-      if (tab?.id && tab.url && tab.url.includes("twitch.tv")) {
+      const detectedPlatform = detectTabPlatform(tab?.url);
+
+      if (tab?.id && detectedPlatform) {
         activeTabId = tab.id;
-        activeTabChannel = parseChannelInput(tab.url);
+        activeTabPlatform = detectedPlatform;
+        currentMode = detectedPlatform; // Автовыбор страницы настроек по открытой вкладке!
+        activeTabChannel = parseChannelInput(tab.url, detectedPlatform);
+
         chrome.tabs.sendMessage(tab.id, { type: "TBK_GET_STATE" }, (resp) => {
           void chrome.runtime.lastError;
-          if (resp?.ok && resp.channel) {
-            activeTabChannel = resp.channel;
+          if (resp?.ok) {
+            if (resp.platform === "youtube" || resp.platform === "twitch") {
+              activeTabPlatform = resp.platform;
+              currentMode = resp.platform;
+            }
+            if (resp.channel) {
+              activeTabChannel = resp.channel;
+            }
           }
-          if (activeTabChannel && config.channels[activeTabChannel]) {
-            expandedChannels.add(activeTabChannel);
+          if (
+            activeTabChannel &&
+            rootConfig[activeTabPlatform]?.channels?.[activeTabChannel]
+          ) {
+            expandedChannels[activeTabPlatform].add(activeTabChannel);
           }
           renderChannels();
         });

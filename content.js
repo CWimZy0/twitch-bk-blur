@@ -2,11 +2,30 @@
   "use strict";
 
   const STORAGE_KEY = "tbk_config_v1";
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
-  const LOGO_DATA_URI =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAQ4klEQVR42nWae7AlVXXGf2vv7nPuPfcx986dkRmRhzK8DIIoqDHAACIGTUqIiK+qJBWrkKCVGCqxikqZwhQxrz9iFJBHgFIIEBPJU00QkAoWJQ8ReYwUg7xqXszAzNzXeXT3Xit/7N19zrlMblXfe/p0391rr73Wt75v7RZGfi699FJ/4403BoC7/ul7Jz1w332ffHXvqx8YDIotVRVmzFQAzAwzQ9XADEMxY82PoYBT0HQ+fo9BOjdJp9aMZyKyDO75dbPr7jv17e+866t/96dPA1x22WX++uuvD/UoUn+4/PLL/XXXXRd27Di4+atX/+WfP7Nt26cXFxc73W6XqqxQDVhjhA3/XUYG+X9+6usmIAhjM5FkPdL8EXE4J4hz5HmLqc5Ed2Fh4x2nv+ddf3b11Vfu/sIXvuCvueaa0Iz9+c9f7q+99rpw883/fNa/3X33nb949rk3L68skmd5yLNMnHOCiKw1yrDxb8zWzGbtdzLm+aHxw0Wp77XoLVNVC2a+3WozNze76x0nnvKpW2//+/+tJyGf+9yl/oYbbgy33vrdM26//bZ7nvr5U5MTk+0qz1seMxlfJxl/Cs3DkGY6o9ftEOvAIb8TiQ4RJIbS6F0iFkIVVC2bn5/vvf1Xjjv/zjtv+fFll13mBXAPP7xtw1euuurJn/7s8cOmOp0A4utni9TPEcRc88yh76R2V5zC2mSQOjxcPUxjvNja+KtdYIgY5l0cLoR0yUIZKr8wv/DqhRd99OSrrvrj1zxgZSlff+LxJ88UtHI+y1CLljfjO0Q8Tlw8nEdwOPEpsmKESQxgpD6XGPhCbXz92eHwiPjhubj4HGIOmEB1YAVd6WPtHOccYM6JVGWps6/v27fw8ivb/12uufm2E+669Y4ntj/3fD493RFTayyPc4iGS304Fw1NoVN7X80wNUy0vpBWJCUuMpwskpwia0IrIZoXCCWbvngJ+eYFdl59K/2Di3jnQM3KKtjMzFR55llb3+ln2nNX7Ni58+yiKNQ75yzGHAi45GXnPN5nOJeRZS0yn+Fc9IpzHkeWvDkMaCF5VBzUk0/jedfCSY6THC8tnLRwtOLEMkfYv8ymP7qYfV+8lD1v38Km4zaw/I/3Ip0WqIphKuJzDdVytn/xwHm9bs+8c2JmDTI4fDycT4ZneJdx8OAivUEP7wycSykQMFOmJufIfY6qgqzFKEHEU2nFSn9fDCGfQs7FPPLSYlLmQTK6uWOZkj4DFtuCF5/qCTgnUpaldXvd87KqrI4pq0rExbgTqRc5hotznizLMVV27d7DWVu3ctavnksrrKcYCFUJxSqsrgz4/iPXc3B1H7lrYaYI1qCSiEdVmWhN8+F3fomWzBEKpeoFyhJKW2HnykM8e+AeWrNTDG66n7mFKezN85Rfvh2bmUA0jSdICEEG5eCYTEM1bRpw3o8EY4zPGDo5Vhndfo/rv/ENPnrBOYhAWIblfbB8AJYPwkwGew68wH89dBMLs5sJWjZ5IAhOPKuD1zn28Pdw8fsvZMeLMFiFqguhgKILx9pFHN+6hHsXv0TRXyX7k9sIVYFOtRDvsFAmMELUAgSdzlRtHHdrABJBxOGdZ/eePXzz69dx4ae3wiLc/6Nt/OLZZ7Hg6HWNoge9wYDHn/shc1NvQhC85GlcaxJ3ZnIDL+3Zxl0/uYUW6ymLEoKjKANT+hYOa72fo9zpfGjha/zrrt8hn30TYgNcNUBDlcrSsDAGMzJTG6EI4GqwFof3GYsHF9l65tn8xrlbsQPwtRtu4a/+5htMTkzifB0kCirMTW9kIp9GLeWAjZdY7wTVwH8/fDNOaBBNBErtctqRH+PdnSs5rHsKJ81dxFP7/4MJN5tqwEjVtuhgVSULpmMPsYbixDzo9bv82unnIQHuv/9Z/vpvr+XYt52Acy7CpgkWYvXUoKiBk/h9JB82VqK8z9kwc2QyKPEfHACPvvIvLLztNI6f+CBH+3N4cv/dEc3EJcaXCIxEeDY1ssgoaTxWUx5LrFM8ZLqOsgtPP7uNdnsC53IsKKbEZbX4ABHwI9g+RijMMNNxA0wboxxC282yyLNMTH+Q1sE5xHkMScYnGtUsRIyczMzGWWZad9NYnPBQ9IzFfUDlyJwHtciRzUeKIFmspKnqIo66fCE1ldZ4oKgpZgHVkK5ZCkVHljn8JLheeoZoQwAbqpIWTtXITHWcohuYS5U05YdWsLwfel1FnGAKGgSRDNTRLbqgDu8ynHiQITUo+3X4KBBQUyotwJTJqQznHWYRsdAAzvAT0Or4FBnaTHCMPaYjUxslYdKUc1XFnIIq5cCxsghF14MpGmLc9gcDxCknvPUdZG4KscRvzGHqwByzhwWCVQQNqFVUocSsoqxKnvvFi/RWekx0ckAJFhDx+DbkuceCoi40k6+jBbEmpTMwxIYpXMe+1UtrFcuLJbMtGAwKTC16Nih57vjEuV9hU2cL/R5oFZ2oCkUfvIMTLtzF7v0vUvYHVFpEYSRKZ6rNWee+m9tv/U+Wl5ZotwVToZRV3vo22NETKuvTlulGAVIXRgOVuBIRRuuZ1SuQZGIIJdOdBb7/2LXsXdrOz56/n+np9agqq72DfPz8P2Sj28JLL63gvUAy3oJRFNDOc17Yto9X9u6hKPtUVQ+jIhBX5NjjD+e3LjmHm665m6zlmOrM8+QLD3CLa/HczkfI8w5qVUNVbJRuawwtVyNDo0kbzRuTzUvOUvc1vv/QTXS7XTLfRhWyzLMuP5oDy5BlgpjHLIYNOLyAoHjnMPNYcGA5qp6qEjQIu3e9Tt7O6ExPEgycZFAG7nn8Znbt307uJtG1xptFEEmgkw316Ahem2K4JNwDuZtgcnYzQhZDyAveeYo+ZFX0OsEa75sqqGEBQiVkllNRoJIhGhB1MZkLpdctcOIJmgLYOeanNlNZnxD6cZwGwawpaipxMi7yI4W6s2ARp4c5YKgpIVSpa0BTfEwliqUQIW3UeA2GloAKTgTnsiSIMrzEClzDt0gk37WqC5qaCAl2Y3/DxsJbNH4Xc0BqzK2pV4I90zSZeiBjtCmhVYRpDbHCmGqE3hCvVaIES3Cb6EmtUV1CQ1WN1VxGc3SkNpiOfLZkV7RVjZgDosRJjHANs9EK2ogsZERtVVV9bdTzoOl7DZYMTEaoNeOaDe9Z0yJYcwyr7lgjQF1agfTZDXsZib/bG7oKI9I9jlFGOLNAE/NWxYZXqCI9CJWiGlBV1EI8VGPIWao39erayOhio/4cmYYmrIwhHwV8Egomo+zFNYSrFt0yymtUqcqAZbXxDq3SCtQUPRihCgStqEKRClqJhopgYSSEKqAWQCSi6BoFJmsXZyjIcWqpFzNygzTCO2oCDYHl1ddR1XSvolpE1NFUwCoSuYuhQkhFrapQLdP9RfxsFWplozvUUrUVEFGWVvdThKJx2pp+TAKaOAdXI81Ypav7QMn4PG/zji1nJx5UJDERONjdTdtBCJGYBa3QEKtZDBlDrQJXElyFWoVIQCSGzOy6aUII9Hu9xP+MMpScetxWZibnKEI/agaRMfeb1Cug+A0Lm7/c7/e8uNH+TuwDeddmubeXD7/7Si77wBUslQXbXnyQzuR6vMvZu/IMmybex3y+EacTZEyS2yROOzjr4HWCo967QjbTJ285ZqZzpqbaTM9OsGHTHK1Wxo/+5ycMih6+lfH60m7OeNf5/MVnv8qkP4kHnvwWk+1pzEJDxyMXirCf5RMhYwTvZawLGzmr855Otp4dr0Cm85gzTANOcvrlMj94+QqOnD6DjClAY4sl6QPMs/exJQpdpQplTGACoiXm4YXtr7C4dIDOdCverhXzMwsMFGbnpnFZ3nQ0xnpHlkqXEPUAElI1luESNTngKfuBsgdBC8T5CMVS0XId1JRfLv4QRPCSxUZA6gU5PNsf9WgAcZZoQWSnWEVr0jM13UYtxFaXOHy7YmodtDolTlMmNr9GhXtSZGbjJC7CZ4358VKxGggDEB3qUjOiN8XRdjMIqc1okih1fGB7sq4bAUMiL2pgOaAouHr1hfaEMLUe8laUqbFnJMNuXyN+Yg5ksfaOcFGjqQFWG1oJWkBRBESGKir+DU0/NDrAIWGoXwmxzRHpQH0knBdtWpjO+0hnnDK7HtoTCZ1G6pGNQqXFEM+IMI4bQaGhAorBVlmXogedcDhlWI2TFZqiEvl55Ey8odU+0nCXaLhzHnGxWDoXjc9yx+LBRY468igmZkEnlijLqk7FoUZZU16zMRYaN4WabSO1gJeclxcf5ET/MQ5vn8VpR17Mwy9/J7U7XIRKVUQcMxPz4CLTtENsB0jy9uLSa5iG1DeNyLe4uMiHLziHz3zyQmjDT596oKELUfbqmKCpq7ds2XLyYHnxQAuXWtuWpX5NTuZaeNemV+3n40ffwTGTpzHIYHvveyzpc2QtjxEQ76hklSeev5cQLGoAdO0mBQiEUPC+U89jfno9vqVMdBzmA0cfcTS//ZmL6GyG7T97na2/fgYz0x2CBaqqJISCkBhqXYdmOjNF1mwBNWGjCUYDqhUintxN84Ndl/ObR9zE4eUpnDL5EVrTHyFrg5sA14Yj3gI3hJz7fv4PzM1uRkPRBFJst2QsLr/OaSd+kK985iq6AabWwcwGWLce8lmgDc//fA+f+N1LojM9hEFIXGo072g2RzJEVkRYb01rWlNTSlACaEnmWhRlwZ2/vJhTFi7mGC6g3Z9HWoG87fG5Y/trynO7H6LVyqhCN8nA6BwxQanI2zkv7nma79z3OPPrp8knK7IWTEwIMrXEI0/cz213fYssd6xbN0W/LFL7RRsQSKrRTEyc8ytywnEnP7K4tHRaCMEklmDEfNPbd5LFPr7LcXj61QGUqmmbxM2NiioMaGWztLJO0+8ZIo40Dd5SC/rFQcTlEXo1cv4QAqawYWEB5x1FWUZ6EiqCVkOHoBiiCDI3O/9Y5n37Xu/d6VVVaTQ+okmdg0rVaGQnnpZfN7JhmRBLDLI0kWrQJJwxXAEAlShFZzobU+GSuHXkhnUqhIqyqGLVDlWK+zAMnyhyLHO5E5F7syOPPubb255ZukKtl3vziVCM6s8hDzdzBKo0ATeE3eTtWgKObi81G4WJZ9U62zlBJW30BRjdQI86IaS9aW0St6lMpgI6WNj45m8LwIknvuvmA/tf+70QykpwWbM1aWkvK8nBaMhwj4wxlriW1a5FITe2CYhErbymgRqNZ0TFYSN7boBZ5Z3POtMzt7zwwrbPOsAdccSpV7bbE6+qWhal+ZD1mQSMCrNaaIfE52ueXzXeUq0wyng/OnIElJKQ/idYiWpJpQVVKOOhBZUW6Z6Q+qdDEZ9eQwiqmvnMv7ply0lXpt2A3/fwzfCe955/xu4dv7yn21uZFOcqQXx018hrAIzsKkqzVzks8fLG9yXGN76TdBIZ2ckfNoCH7ec1OtgwMwtAluet3oaNm85/6qmHfwx4D4/ZF/kD/92dd7x8/IknP1j0Bx9S1XWqlQBBxt8bGDFqTXU85HGoCY03Z4cdhNTvHFIas7pRizkn3uV5a9fChjdd9PTTjzwIeCB4gJ/wsAF+186XXzrz1PPvXB4sr7OgJ4jQVjVBTRQd2YVPb5WsUXLNudkbjD3UfWZrOg9jOzqIiIj3mfM+7051pr711i3Hf+rRRx94pjb+UC8wNBfOOOOCk/bu2fnJoOEDIYQtFnRGTWUtRRhpqbLmPZZDvcPB8I2IIdWTmrFBInnenHPL3rnnRdx98xs23vXoIz96eq2NAP8HALFwAwtiUXgAAAAASUVORK5CYII=";
+  const HOSTNAME = location.hostname.toLowerCase();
+  const PLATFORM =
+    HOSTNAME === "youtube.com" || HOSTNAME.endsWith(".youtube.com") || HOSTNAME === "youtu.be"
+      ? "youtube"
+      : "twitch";
+  const IS_YOUTUBE = PLATFORM === "youtube";
 
-  const RESERVED_ROUTES = new Set([
+  // Не запускаемся в служебных фреймах чата и виджетов YouTube
+  if (
+    IS_YOUTUBE &&
+    (location.pathname.startsWith("/live_chat") ||
+      location.pathname.startsWith("/subscribe_embed") ||
+      HOSTNAME.startsWith("accounts."))
+  ) {
+    return;
+  }
+
+  const BRAND_TITLE = IS_YOUTUBE ? "YouTube Sponsor Blur" : "Twitch Sponsor Blur";
+  const PACK_FORMAT = IS_YOUTUBE ? "youtube-sponsor-blur-pack" : "twitch-sponsor-blur-pack";
+  const FILE_PREFIX = IS_YOUTUBE ? "youtube-sponsor-blur" : "twitch-sponsor-blur";
+
+  const TWITCH_RESERVED_ROUTES = new Set([
     "directory",
     "videos",
     "downloads",
@@ -35,6 +54,41 @@
     "recap"
   ]);
 
+  const YOUTUBE_RESERVED_ROUTES = new Set([
+    "watch",
+    "results",
+    "feed",
+    "shorts",
+    "playlist",
+    "gaming",
+    "live",
+    "premium",
+    "account",
+    "account_notifications",
+    "account_playback",
+    "account_privacy",
+    "account_sharing",
+    "account_advanced",
+    "reporthistory",
+    "hashtag",
+    "channel",
+    "c",
+    "user",
+    "embed",
+    "clip",
+    "podcasts",
+    "courses",
+    "paid_memberships",
+    "ads",
+    "about",
+    "howyoutubeworks",
+    "new",
+    "t",
+    "logout",
+    "signin",
+    "post"
+  ]);
+
   const CORNER_TEMPLATES = {
     br: { x: 0.74, y: 0.83, w: 0.23, h: 0.13 },
     bl: { x: 0.03, y: 0.83, w: 0.23, h: 0.13 },
@@ -43,17 +97,20 @@
     bar: { x: 0.2, y: 0.9, w: 0.6, h: 0.08 }
   };
 
-  const DEFAULT_CONFIG = {
-    globalEnabled: true,
-    channels: {}
-  };
-
   const IS_MAIN_FRAME =
     window === window.top ||
-    location.hostname === "player.twitch.tv" ||
-    location.hostname === "clips.twitch.tv";
+    HOSTNAME === "player.twitch.tv" ||
+    HOSTNAME === "clips.twitch.tv" ||
+    (IS_YOUTUBE && location.pathname.startsWith("/embed/"));
 
-  let config = structuredClone(DEFAULT_CONFIG);
+  let rootConfig = {
+    schemaVersion: 2,
+    uiMode: PLATFORM,
+    twitch: { globalEnabled: true, channels: {} },
+    youtube: { globalEnabled: true, channels: {} }
+  };
+  let config = rootConfig[PLATFORM];
+
   let currentChannel = null;
   let isEditing = false;
   let isPanelOpen = false;
@@ -77,10 +134,279 @@
   let liveSliderRefs = null;
 
   let resizeObserver = null;
+  let hostClassObserver = null;
   let saveTimer = null;
   let suppressStorageEcho = false;
 
-  // --- Утилиты конфигурации ---
+  // --- Чистый конструктор векторных SVG (без innerHTML — 100% совместимо с YouTube Trusted Types CSP) ---
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  function createVectorIcon(name) {
+    switch (name) {
+      case "siteNav": {
+        // Монохромный контурный вектор под нативные кнопки шапки Twitch (20px, 2px stroke) и YouTube (24px, 1.8px stroke)
+        const sw = IS_YOUTUBE ? 1.8 : 2;
+        const svg = svgEl("svg", {
+          viewBox: "0 0 24 24",
+          width: IS_YOUTUBE ? 24 : 20,
+          height: IS_YOUTUBE ? 24 : 20,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": sw,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          class: "tbk-site-svg",
+          "aria-hidden": "true"
+        });
+        svg.append(
+          svgEl("path", {
+            d: "M3.5 8.2V6a2 2 0 0 1 2-2h2.2M16.3 4h2.2a2 2 0 0 1 2 2v2.2M3.5 15.8V18a2 2 0 0 0 2 2h2.2M16.3 20h2.2a2 2 0 0 0 2-2v-2.2"
+          }),
+          svgEl("rect", { x: 7.5, y: 8.8, width: 9, height: 6.4, rx: 1.5 }),
+          svgEl("path", { d: "M12 8.8v6.4" })
+        );
+        return svg;
+      }
+
+      case "brandBadge": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 24 24",
+          width: 18,
+          height: 18,
+          fill: "none",
+          "aria-hidden": "true"
+        });
+        svg.append(
+          svgEl("path", {
+            d: "M3.5 8.2V6a2 2 0 0 1 2-2h2.2M16.3 4h2.2a2 2 0 0 1 2 2v2.2M3.5 15.8V18a2 2 0 0 0 2 2h2.2M16.3 20h2.2a2 2 0 0 0 2-2v-2.2",
+            stroke: "currentColor",
+            "stroke-width": 2.1,
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          }),
+          svgEl("rect", {
+            x: 7.2,
+            y: 8.6,
+            width: 9.6,
+            height: 6.8,
+            rx: 1.7,
+            stroke: "currentColor",
+            "stroke-width": 1.6
+          }),
+          svgEl("path", {
+            d: "M8.9 8.6H12v6.8H8.9a1.7 1.7 0 0 1-1.7-1.7v-3.4a1.7 1.7 0 0 1 1.7-1.7Z",
+            fill: "currentColor"
+          }),
+          svgEl("circle", {
+            cx: 20,
+            cy: 4,
+            r: 1.7,
+            fill: IS_YOUTUBE ? "#ff5266" : "#10f5c8"
+          })
+        );
+        return svg;
+      }
+
+      case "close": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 14,
+          height: 14,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.7,
+          "stroke-linecap": "round"
+        });
+        svg.append(svgEl("path", { d: "M4 4l8 8M12 4l-8 8" }));
+        return svg;
+      }
+
+      case "crosshair": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 14,
+          height: 14,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.6,
+          "stroke-linecap": "round"
+        });
+        svg.append(
+          svgEl("circle", { cx: 8, cy: 8, r: 4.5 }),
+          svgEl("path", { d: "M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5" })
+        );
+        return svg;
+      }
+
+      case "eyeOff": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 14,
+          height: 14,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", {
+            d: "M2 2l12 12M6.6 6.7a2 2 0 0 0 2.7 2.7M4.2 4.3C2.8 5.3 1.8 6.8 1.5 8c.8 2.8 3.6 4.8 6.5 4.8 1.2 0 2.4-.4 3.4-1M6.5 3.3c.5-.1 1-.1 1.5-.1 2.9 0 5.7 2 6.5 4.8-.3 1-.9 2-1.8 2.8"
+          })
+        );
+        return svg;
+      }
+
+      case "eye": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 14,
+          height: 14,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", { d: "M1.5 8c.8-2.8 3.6-4.8 6.5-4.8S13.7 5.2 14.5 8c-.8 2.8-3.6 4.8-6.5 4.8S2.3 10.8 1.5 8Z" }),
+          svgEl("circle", { cx: 8, cy: 8, r: 2.1 })
+        );
+        return svg;
+      }
+
+      case "download": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.6,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", { d: "M8 2.5v7.5M5 7.2 8 10.2l3-3" }),
+          svgEl("path", { d: "M2.8 12.8h10.4" })
+        );
+        return svg;
+      }
+
+      case "upload": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.6,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", { d: "M8 10.5V3M5 5.8 8 2.8l3 3" }),
+          svgEl("path", { d: "M2.8 12.8h10.4" })
+        );
+        return svg;
+      }
+
+      case "copy": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("rect", { x: 5.5, y: 5.5, width: 7.5, height: 7.5, rx: 1.5 }),
+          svgEl("path", { d: "M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" })
+        );
+        return svg;
+      }
+
+      case "file": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", { d: "M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z" }),
+          svgEl("path", { d: "M9 2.3v3.3h3.3" })
+        );
+        return svg;
+      }
+
+      case "share": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", { d: "M9.5 2.5h4v4M13.3 2.7 7.5 8.5" }),
+          svgEl("path", { d: "M12.5 9.5v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12.5v-7A1.5 1.5 0 0 1 4 4h3" })
+        );
+        return svg;
+      }
+
+      case "trash": {
+        const svg = svgEl("svg", {
+          viewBox: "0 0 16 16",
+          width: 13.5,
+          height: 13.5,
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 1.55,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.append(
+          svgEl("path", {
+            d: "M3 4.2h10M6.2 4.2V2.9a.7.7 0 0 1 .7-.7h2.2a.7.7 0 0 1 .7.7v1.3M4.3 4.2l.6 8.6a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8.6"
+          })
+        );
+        return svg;
+      }
+    }
+    return svgEl("svg", { viewBox: "0 0 16 16", width: 14, height: 14 });
+  }
+
+  function setBtnIconAndLabel(btn, iconName, text) {
+    btn.replaceChildren();
+    if (iconName) {
+      btn.appendChild(createVectorIcon(iconName));
+    }
+    if (text) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      btn.appendChild(span);
+    }
+  }
+
+  // --- Утилиты конфигурации и парсинга каналов Twitch / YouTube ---
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -102,9 +428,32 @@
     };
   }
 
-  function cleanChannelSlug(raw) {
+  function isYoutubeChannelId(slug) {
+    return /^UC[A-Za-z0-9_-]{22}$/.test(String(slug || ""));
+  }
+
+  function formatChannelDisplay(slug, targetPlatform = PLATFORM) {
+    if (!slug) return "";
+    if (targetPlatform === "youtube" && isYoutubeChannelId(slug)) {
+      return slug;
+    }
+    return `@${slug}`;
+  }
+
+  function buildChannelUrl(slug, targetPlatform = PLATFORM) {
+    if (targetPlatform === "youtube") {
+      if (isYoutubeChannelId(slug)) {
+        return `https://www.youtube.com/channel/${slug}`;
+      }
+      return `https://www.youtube.com/@${encodeURIComponent(slug)}`;
+    }
+    return `https://www.twitch.tv/${slug}`;
+  }
+
+  function cleanTwitchSlug(raw) {
     if (!raw) return null;
     let s = String(raw).trim().toLowerCase();
+    if (!s) return null;
     if (s.includes("twitch.tv")) {
       try {
         const withProto = /^https?:\/\//.test(s) ? s : `https://${s}`;
@@ -113,7 +462,7 @@
           s = (u.searchParams.get("channel") || "").toLowerCase();
         } else {
           const parts = u.pathname.split("/").filter(Boolean);
-          s = (parts[0] === "moderator" || parts[0] === "popout") ? (parts[1] || "") : (parts[0] || "");
+          s = parts[0] === "moderator" || parts[0] === "popout" ? parts[1] || "" : parts[0] || "";
         }
       } catch {
         return null;
@@ -121,8 +470,65 @@
     }
     s = s.replace(/^@+/, "").split(/[/?#]/)[0];
     if (!/^[a-z0-9_]{2,26}$/.test(s)) return null;
-    if (RESERVED_ROUTES.has(s)) return null;
+    if (TWITCH_RESERVED_ROUTES.has(s)) return null;
     return s;
+  }
+
+  function cleanYoutubeSlug(raw) {
+    if (!raw) return null;
+    let s = String(raw).trim();
+    if (!s) return null;
+
+    if (/youtube\.com|youtu\.be/i.test(s) || /^https?:\/\//i.test(s)) {
+      try {
+        const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+        const u = new URL(withProto);
+        const host = u.hostname.toLowerCase();
+        if (!host.endsWith("youtube.com")) return null;
+        const parts = u.pathname.split("/").filter(Boolean);
+        if (parts.length === 0) return null;
+
+        const first = decodeURIComponent(parts[0]);
+        if (first.startsWith("@")) {
+          s = first.slice(1);
+        } else if (first.toLowerCase() === "channel" && parts[1]) {
+          const cid = decodeURIComponent(parts[1]).trim();
+          if (isYoutubeChannelId(cid)) return cid;
+          return null;
+        } else if ((first.toLowerCase() === "c" || first.toLowerCase() === "user") && parts[1]) {
+          s = decodeURIComponent(parts[1]);
+        } else if (!YOUTUBE_RESERVED_ROUTES.has(first.toLowerCase())) {
+          s = first;
+        } else {
+          return null;
+        }
+      } catch {
+        return null;
+      }
+    }
+
+    try {
+      s = decodeURIComponent(s);
+    } catch {}
+
+    s = s.trim();
+    if (s.startsWith("channel/")) {
+      const cid = s.slice("channel/".length).split(/[/?#]/)[0];
+      if (isYoutubeChannelId(cid)) return cid;
+    }
+
+    const rawNoAt = s.replace(/^@+/, "").split(/[/?#]/)[0].trim();
+    if (!rawNoAt) return null;
+    if (isYoutubeChannelId(rawNoAt)) return rawNoAt;
+
+    const lower = rawNoAt.toLowerCase();
+    if (YOUTUBE_RESERVED_ROUTES.has(lower)) return null;
+    if (!/^[\p{L}\p{N}._-]{2,45}$/u.test(lower)) return null;
+    return lower;
+  }
+
+  function cleanChannelSlug(raw, targetPlatform = PLATFORM) {
+    return targetPlatform === "youtube" ? cleanYoutubeSlug(raw) : cleanTwitchSlug(raw);
   }
 
   function normalizeZone(z, idx = 0) {
@@ -177,19 +583,42 @@
     };
   }
 
-  function normalizeConfig(raw) {
+  function normalizePlatformConfig(raw, targetPlatform) {
     const out = {
       globalEnabled: raw?.globalEnabled !== false,
       channels: {}
     };
     if (raw?.channels && typeof raw.channels === "object") {
       for (const [rawName, entry] of Object.entries(raw.channels)) {
-        const name = cleanChannelSlug(rawName);
+        const name = cleanChannelSlug(rawName, targetPlatform);
         if (name && entry && typeof entry === "object") {
           out.channels[name] = normalizeChannelEntry(entry);
         }
       }
     }
+    return out;
+  }
+
+  function normalizeRootConfig(raw) {
+    const out = {
+      schemaVersion: 2,
+      uiMode: raw?.uiMode === "youtube" ? "youtube" : "twitch",
+      twitch: { globalEnabled: true, channels: {} },
+      youtube: { globalEnabled: true, channels: {} }
+    };
+
+    if (!raw || typeof raw !== "object") {
+      return out;
+    }
+
+    if (raw.twitch || raw.youtube) {
+      out.twitch = normalizePlatformConfig(raw.twitch, "twitch");
+      out.youtube = normalizePlatformConfig(raw.youtube, "youtube");
+    } else if (raw.channels || typeof raw.globalEnabled === "boolean") {
+      // Автоматическая миграция старого конфига Twitch BK Blur v1.1.0 без потери каналов
+      out.twitch = normalizePlatformConfig(raw, "twitch");
+    }
+
     return out;
   }
 
@@ -227,11 +656,17 @@
     const writeNow = () => {
       suppressStorageEcho = true;
       try {
-        chrome.storage.local.set({ [STORAGE_KEY]: config }, () => {
+        chrome.storage.local.get([STORAGE_KEY], (res) => {
           void chrome.runtime.lastError;
-          setTimeout(() => {
-            suppressStorageEcho = false;
-          }, 90);
+          const latest = normalizeRootConfig(res?.[STORAGE_KEY]);
+          latest[PLATFORM] = config;
+          rootConfig = latest;
+          chrome.storage.local.set({ [STORAGE_KEY]: latest }, () => {
+            void chrome.runtime.lastError;
+            setTimeout(() => {
+              suppressStorageEcho = false;
+            }, 90);
+          });
         });
       } catch {
         suppressStorageEcho = false;
@@ -250,14 +685,15 @@
 
   function loadConfig(cb) {
     chrome.storage.local.get([STORAGE_KEY], (res) => {
-      config = normalizeConfig(res?.[STORAGE_KEY]);
+      rootConfig = normalizeRootConfig(res?.[STORAGE_KEY]);
+      config = rootConfig[PLATFORM];
       if (cb) cb();
     });
   }
 
-  // --- Определение текущего канала на Twitch SPA ---
+  // --- Определение текущего канала на Twitch SPA и YouTube SPA ---
 
-  function extractSlugFromHref(href) {
+  function extractTwitchSlugFromHref(href) {
     if (!href) return null;
     try {
       const u = new URL(href, location.origin);
@@ -265,20 +701,18 @@
       const parts = u.pathname.split("/").filter(Boolean);
       if (parts.length === 0) return null;
       if ((parts[0] === "moderator" || parts[0] === "popout") && parts[1]) {
-        return cleanChannelSlug(parts[1]);
+        return cleanTwitchSlug(parts[1]);
       }
-      return cleanChannelSlug(parts[0]);
+      return cleanTwitchSlug(parts[0]);
     } catch {
       return null;
     }
   }
 
-  function detectCurrentChannel() {
-    const host = location.hostname.toLowerCase();
-
-    if (host === "player.twitch.tv") {
+  function detectCurrentTwitchChannel() {
+    if (HOSTNAME === "player.twitch.tv") {
       const params = new URLSearchParams(location.search);
-      const ch = cleanChannelSlug(params.get("channel"));
+      const ch = cleanTwitchSlug(params.get("channel"));
       if (ch) return ch;
     }
 
@@ -286,11 +720,11 @@
     if (parts.length > 0) {
       const first = parts[0].toLowerCase();
       if ((first === "moderator" || first === "popout") && parts[1]) {
-        const modCh = cleanChannelSlug(parts[1]);
+        const modCh = cleanTwitchSlug(parts[1]);
         if (modCh) return modCh;
       }
-      if (!RESERVED_ROUTES.has(first)) {
-        const direct = cleanChannelSlug(first);
+      if (!TWITCH_RESERVED_ROUTES.has(first)) {
+        const direct = cleanTwitchSlug(first);
         if (direct) return direct;
       }
     }
@@ -307,12 +741,12 @@
       const el = document.querySelector(sel);
       if (!el) continue;
       if (el.tagName === "A") {
-        const slug = extractSlugFromHref(el.getAttribute("href"));
+        const slug = extractTwitchSlugFromHref(el.getAttribute("href"));
         if (slug) return slug;
       } else {
         const parentLink = el.closest('a[href^="/"]');
         if (parentLink) {
-          const slug = extractSlugFromHref(parentLink.getAttribute("href"));
+          const slug = extractTwitchSlugFromHref(parentLink.getAttribute("href"));
           if (slug) return slug;
         }
       }
@@ -321,17 +755,148 @@
     return null;
   }
 
-  // --- Поиск <video> и безопасный выбор уже позиционированного контейнера плеера ---
+  function extractYoutubeSlugFromHref(href) {
+    if (!href) return null;
+    try {
+      const u = new URL(href, location.origin);
+      if (!u.hostname.toLowerCase().endsWith("youtube.com")) return null;
+      return cleanYoutubeSlug(u.href);
+    } catch {
+      return null;
+    }
+  }
+
+  function getYoutubeUrlVideoId() {
+    const parts = location.pathname.split("/").filter(Boolean);
+    if (parts.length === 0) return null;
+    const first = parts[0].toLowerCase();
+    if (first === "watch") {
+      return new URLSearchParams(location.search).get("v") || null;
+    }
+    if ((first === "live" || first === "shorts" || first === "embed") && parts[1]) {
+      return parts[1];
+    }
+    return null;
+  }
+
+  function detectCurrentYoutubeChannel() {
+    const parts = location.pathname.split("/").filter(Boolean);
+    if (parts.length === 0) return null;
+
+    const first = parts[0];
+    const firstLower = first.toLowerCase();
+
+    // 1. Обычный просмотр видео или прямого эфира (/watch?v=... или /live/...)
+    if (firstLower === "watch" || firstLower === "live") {
+      const urlVideoId = getYoutubeUrlVideoId();
+      const watchFlexy = document.querySelector("ytd-watch-flexy");
+      if (watchFlexy) {
+        const flexyVid = watchFlexy.getAttribute("video-id");
+        // Если YouTube прямо сейчас переключает видео в SPA и метаданные ещё от прошлого ролика — ждём обновления
+        if (urlVideoId && flexyVid && flexyVid !== urlVideoId) {
+          return null;
+        }
+      }
+
+      const root = watchFlexy || document;
+      const ownerSelectors = [
+        "ytd-watch-metadata ytd-video-owner-renderer ytd-channel-name a[href]",
+        'ytd-watch-metadata ytd-video-owner-renderer a[href^="/@"]',
+        'ytd-watch-metadata ytd-video-owner-renderer a[href^="/channel/"]',
+        "ytd-watch-metadata #owner a[href]",
+        "#above-the-fold ytd-video-owner-renderer a[href]",
+        "#owner ytd-channel-name a[href]",
+        "#upload-info ytd-channel-name a[href]",
+        "ytd-video-secondary-info-renderer ytd-video-owner-renderer a[href]"
+      ];
+
+      for (const sel of ownerSelectors) {
+        const links = root.querySelectorAll(sel);
+        for (const link of links) {
+          const slug = extractYoutubeSlugFromHref(link.getAttribute("href"));
+          if (slug) return slug;
+        }
+      }
+
+      if (watchFlexy && (!urlVideoId || watchFlexy.getAttribute("video-id") === urlVideoId)) {
+        const microLink = watchFlexy.querySelector('span[itemprop="author"] link[itemprop="url"][href]');
+        if (microLink) {
+          const slug = extractYoutubeSlugFromHref(microLink.getAttribute("href"));
+          if (slug) return slug;
+        }
+      }
+
+      return null;
+    }
+
+    // 2. YouTube Shorts (/shorts/...)
+    if (firstLower === "shorts") {
+      const shortSelectors = [
+        "ytd-reel-video-renderer[is-active] ytd-channel-name a[href]",
+        'ytd-reel-video-renderer[is-active] a[href^="/@"]',
+        'ytd-reel-video-renderer[is-active] a[href^="/channel/"]',
+        'ytd-shorts ytd-reel-player-overlay-renderer a[href^="/@"]',
+        'ytd-shorts ytd-reel-player-overlay-renderer a[href^="/channel/"]'
+      ];
+      for (const sel of shortSelectors) {
+        const link = document.querySelector(sel);
+        if (link) {
+          const slug = extractYoutubeSlugFromHref(link.getAttribute("href"));
+          if (slug) return slug;
+        }
+      }
+      return null;
+    }
+
+    // 3. Встроенный плеер (/embed/...)
+    if (firstLower === "embed") {
+      const embedSelectors = [
+        ".ytp-title-channel a[href]",
+        "a.ytp-ce-channel-title[href]"
+      ];
+      for (const sel of embedSelectors) {
+        const link = document.querySelector(sel);
+        if (link) {
+          const slug = extractYoutubeSlugFromHref(link.getAttribute("href"));
+          if (slug) return slug;
+        }
+      }
+      return null;
+    }
+
+    // 4. Страница самого канала (/@handle, /channel/UC..., /c/..., /user/...)
+    if (
+      first.startsWith("@") ||
+      firstLower === "channel" ||
+      firstLower === "c" ||
+      firstLower === "user" ||
+      !YOUTUBE_RESERVED_ROUTES.has(firstLower)
+    ) {
+      return extractYoutubeSlugFromHref(location.href);
+    }
+
+    return null;
+  }
+
+  function detectCurrentChannel() {
+    return IS_YOUTUBE ? detectCurrentYoutubeChannel() : detectCurrentTwitchChannel();
+  }
+
+  // --- Поиск <video> и выбор позиционированного контейнера плеера ---
 
   function findBestVideo() {
-    const candidates = Array.from(
-      document.querySelectorAll(
-        '[data-a-target="video-player"] video, .video-player__container video, video'
-      )
-    );
+    const selector = IS_YOUTUBE
+      ? "#movie_player video.html5-main-video, .html5-video-player video, video"
+      : '[data-a-target="video-player"] video, .video-player__container video, video';
+
+    const candidates = Array.from(document.querySelectorAll(selector));
     let best = null;
     let bestArea = 0;
+
     for (const v of candidates) {
+      if (IS_YOUTUBE && v.closest("ytd-video-preview, #inline-preview-player")) {
+        continue;
+      }
       const r = v.getBoundingClientRect();
       const area = r.width * r.height;
       if (r.width >= 160 && r.height >= 90 && area > bestArea) {
@@ -353,6 +918,19 @@
   function resolveSafePlayerHost(video) {
     const vidRect = video.getBoundingClientRect();
     if (vidRect.width <= 0 || vidRect.height <= 0) return null;
+
+    if (IS_YOUTUBE) {
+      const ytCandidates = [
+        video.closest("#movie_player"),
+        video.closest(".html5-video-player"),
+        video.closest("#player-container-inner")
+      ];
+      for (const c of ytCandidates) {
+        if (c && isUsablePositionedHost(c, vidRect)) {
+          return c;
+        }
+      }
+    }
 
     const fsEl = document.fullscreenElement;
     if (fsEl && fsEl !== video && fsEl.contains(video) && isUsablePositionedHost(fsEl, vidRect)) {
@@ -451,6 +1029,14 @@
     }, 1700);
   }
 
+  function isYoutubeAdPlaying() {
+    if (!IS_YOUTUBE || !hostContainer) return false;
+    return (
+      hostContainer.classList.contains("ad-showing") ||
+      hostContainer.classList.contains("ad-interrupting")
+    );
+  }
+
   function ensureOverlayMounted() {
     const video = findBestVideo();
     if (!video) return false;
@@ -464,6 +1050,9 @@
     if (!overlayRoot) {
       overlayRoot = document.createElement("div");
       overlayRoot.id = "tbk-overlay-root";
+      if (IS_YOUTUBE) {
+        overlayRoot.classList.add("tbk-theme-youtube");
+      }
 
       frameBox = document.createElement("div");
       frameBox.id = "tbk-frame-box";
@@ -483,6 +1072,17 @@
     if (hostChanged) {
       host.appendChild(overlayRoot);
       hostContainer = host;
+
+      if (hostClassObserver) {
+        hostClassObserver.disconnect();
+        hostClassObserver = null;
+      }
+      if (IS_YOUTUBE) {
+        hostClassObserver = new MutationObserver(() => {
+          renderZones();
+        });
+        hostClassObserver.observe(hostContainer, { attributes: true, attributeFilter: ["class"] });
+      }
     }
 
     if (videoChanged || hostChanged) {
@@ -575,7 +1175,8 @@
         config.globalEnabled &&
         currentChannel &&
         channelEntry &&
-        channelEntry.enabled !== false;
+        channelEntry.enabled !== false &&
+        !isYoutubeAdPlaying();
 
       const allZones = currentChannel ? getActiveZones(currentChannel, true) : [];
       if (selectedZoneId && !allZones.some((z) => z.id === selectedZoneId)) {
@@ -586,7 +1187,9 @@
 
       const zonesToShow = isEditing
         ? allZones
-        : (shouldRenderNormal ? getActiveZones(currentChannel, false) : []);
+        : shouldRenderNormal
+          ? getActiveZones(currentChannel, false)
+          : [];
 
       if (!isEditing && zonesToShow.length === 0) {
         frameBox.style.display = "none";
@@ -761,6 +1364,13 @@
       }
     });
 
+    box.addEventListener("click", (e) => {
+      if (isEditing) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+
     box.addEventListener("pointerdown", (e) => {
       if (!isEditing || e.button !== 0 || !currentChannel) return;
       if (e.target !== box) return;
@@ -883,7 +1493,7 @@
     if (!sitePanel || panelManuallyMoved || !siteBtn || document.fullscreenElement) return;
     const r = siteBtn.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
-    const panelW = 360;
+    const panelW = 378;
     const topPx = Math.max(8, Math.round(r.bottom + 8));
     const leftPx = clamp(Math.round(r.right - panelW), 8, Math.max(8, window.innerWidth - panelW - 10));
     sitePanel.style.right = "auto";
@@ -911,24 +1521,16 @@
   function toggleTempHidden() {
     tempHidden = !tempHidden;
     renderZones();
-    showToast(tempHidden ? "Блюр БК временно скрыт (Alt+B)" : "Блюр БК включён");
+    showToast(tempHidden ? "Блюр временно скрыт (Alt+B)" : "Блюр включён");
   }
 
-  // --- ПЛАВАЮЩАЯ GUI-ПАНЕЛЬ ПРЯМО НА САЙТЕ TWITCH ---
+  // --- ПЛАВАЮЩАЯ GUI-ПАНЕЛЬ ПРЯМО НА САЙТЕ (TWITCH — ФИОЛЕТОВАЯ, YOUTUBE — КРАСНАЯ) ---
 
-  const TBK_ICONS = {
-    frame: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5H3.5a1 1 0 0 0-1 1V5M11 2.5h1.5a1 1 0 0 1 1 1V5M5 13.5H3.5a1 1 0 0 1-1-1V11M11 13.5h1.5a1 1 0 0 0 1-1V11"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>',
-    close: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
-    crosshair: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg>',
-    eyeOff: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l12 12M6.6 6.7a2 2 0 0 0 2.7 2.7M4.2 4.3C2.8 5.3 1.8 6.8 1.5 8c.8 2.8 3.6 4.8 6.5 4.8 1.2 0 2.4-.4 3.4-1M6.5 3.3c.5-.1 1-.1 1.5-.1 2.9 0 5.7 2 6.5 4.8-.3 1-.9 2-1.8 2.8"/></svg>',
-    eye: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8c.8-2.8 3.6-4.8 6.5-4.8S13.7 5.2 14.5 8c-.8 2.8-3.6 4.8-6.5 4.8S2.3 10.8 1.5 8Z"/><circle cx="8" cy="8" r="2.1"/></svg>',
-    download: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.2 8 10.2l3-3"/><path d="M2.8 12.8h10.4"/></svg>',
-    upload: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5V3M5 5.8 8 2.8l3 3"/><path d="M2.8 12.8h10.4"/></svg>',
-    copy: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>',
-    file: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z"/><path d="M9 2.3v3.3h3.3"/></svg>',
-    share: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.3 2.7 7.5 8.5"/><path d="M12.5 9.5v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12.5v-7A1.5 1.5 0 0 1 4 4h3"/></svg>',
-    trash: '<svg viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.2h10M6.2 4.2V2.9a.7.7 0 0 1 .7-.7h2.2a.7.7 0 0 1 .7.7v1.3M4.3 4.2l.6 8.6a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8.6"/></svg>'
-  };
+  function stopHostHotkeys(el) {
+    el.addEventListener("keydown", (e) => e.stopPropagation());
+    el.addEventListener("keyup", (e) => e.stopPropagation());
+    el.addEventListener("keypress", (e) => e.stopPropagation());
+  }
 
   function makeToggleSwitch(checked, onChange, opts = {}) {
     const label = document.createElement("label");
@@ -956,24 +1558,26 @@
 
     sitePanel = document.createElement("div");
     sitePanel.id = "tbk-site-panel";
-    sitePanel.addEventListener("keydown", (e) => e.stopPropagation());
+    if (IS_YOUTUBE) {
+      sitePanel.classList.add("tbk-theme-youtube");
+    }
+    stopHostHotkeys(sitePanel);
 
     const header = document.createElement("div");
     header.className = "tbk-sp-header";
 
     const brand = document.createElement("div");
     brand.className = "tbk-sp-brand";
-    const brandImg = document.createElement("img");
-    brandImg.className = "tbk-sp-brand-logo";
-    brandImg.src = LOGO_DATA_URI;
-    brandImg.alt = "";
+    const brandBadge = document.createElement("span");
+    brandBadge.className = "tbk-sp-brand-badge";
+    brandBadge.appendChild(createVectorIcon("brandBadge"));
     const brandTxt = document.createElement("span");
-    brandTxt.textContent = "Twitch BK Blur";
+    brandTxt.textContent = BRAND_TITLE;
     const kbdBadge = document.createElement("span");
     kbdBadge.className = "tbk-kbd-badge";
     kbdBadge.textContent = "Alt+B";
     kbdBadge.title = "Alt+B — мигнуть блюром · Alt+E — режим разметки";
-    brand.append(brandImg, brandTxt, kbdBadge);
+    brand.append(brandBadge, brandTxt, kbdBadge);
 
     const headActions = document.createElement("div");
     headActions.className = "tbk-sp-head-actions";
@@ -990,7 +1594,12 @@
         renderZones();
         showToast(config.globalEnabled ? "Блюр включён" : "Блюр выключен");
       },
-      { id: "tbk-sp-global-switch", title: "Глобально включить или выключить блюр" }
+      {
+        id: "tbk-sp-global-switch",
+        title: IS_YOUTUBE
+          ? "Глобально включить или выключить блюр на YouTube"
+          : "Глобально включить или выключить блюр на Twitch"
+      }
     );
     globalSwitch.input.id = "tbk-sp-global-input";
 
@@ -998,7 +1607,7 @@
     closeBtn.type = "button";
     closeBtn.className = "tbk-sp-close";
     closeBtn.title = "Закрыть панель";
-    closeBtn.innerHTML = TBK_ICONS.close;
+    closeBtn.appendChild(createVectorIcon("close"));
     closeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
     closeBtn.addEventListener("click", () => setPanelOpen(false));
 
@@ -1128,7 +1737,7 @@
       t.classList.toggle("tbk-tab-active", t.dataset.tab === panelTab);
     }
 
-    sitePanelBody.innerHTML = "";
+    sitePanelBody.replaceChildren();
 
     if (panelTab === "all") {
       renderAllChannelsTab();
@@ -1144,8 +1753,9 @@
       emptyCard.className = "tbk-sp-card";
       const info = document.createElement("div");
       info.className = "tbk-sp-sub";
-      info.textContent =
-        "Сейчас открыта главная или каталог Twitch. Зайди на любой стрим для живой разметки или добавь канал заранее во вкладке «Все каналы».";
+      info.textContent = IS_YOUTUBE
+        ? "Сейчас не открыто видео или страница канала YouTube. Открой любой ролик или стрим для живой разметки либо добавь канал заранее во вкладке «Все каналы»."
+        : "Сейчас открыта главная или каталог Twitch. Зайди на любой стрим для живой разметки или добавь канал заранее во вкладке «Все каналы».";
       const goAllBtn = document.createElement("button");
       goAllBtn.type = "button";
       goAllBtn.className = "tbk-btn tbk-btn-primary";
@@ -1159,6 +1769,7 @@
       return;
     }
 
+    const displayCh = formatChannelDisplay(currentChannel);
     const entry = config.channels[currentChannel] || null;
     const zones = entry ? getActiveZones(currentChannel, true) : [];
     const activeZonesCount = zones.filter((z) => z.enabled !== false).length;
@@ -1176,7 +1787,7 @@
     titleLine.className = "tbk-ch-title-line";
     const chTitle = document.createElement("div");
     chTitle.className = "tbk-sp-chname";
-    chTitle.textContent = `@${currentChannel}`;
+    chTitle.textContent = displayCh;
     const liveDot = document.createElement("span");
     const isChannelLive = Boolean(
       config.globalEnabled && entry && entry.enabled !== false && activeZonesCount > 0 && !tempHidden
@@ -1193,7 +1804,9 @@
           ? `${activeZonesCount} активные зоны`
           : `${activeZonesCount} активных зон`;
     chSub.textContent = !entry
-      ? "Не в списке — чистый стрим"
+      ? IS_YOUTUBE
+        ? "Не в списке — чистое видео"
+        : "Не в списке — чистый стрим"
       : entry.enabled === false
         ? "Блюр на этом канале выключен"
         : pluralZones;
@@ -1218,7 +1831,7 @@
     const drawBtn = document.createElement("button");
     drawBtn.type = "button";
     drawBtn.className = "tbk-btn tbk-btn-hero " + (isEditing ? "tbk-btn-active-edit" : "tbk-btn-primary");
-    drawBtn.innerHTML = `${TBK_ICONS.crosshair}<span>${isEditing ? "Готово (скрыть рамки)" : "Разметить на видео"}</span>`;
+    setBtnIconAndLabel(drawBtn, "crosshair", isEditing ? "Готово (скрыть рамки)" : "Разметить на видео");
     drawBtn.addEventListener("click", () => setEditing(!isEditing));
     chCard.appendChild(drawBtn);
 
@@ -1235,7 +1848,7 @@
     hideBtn.type = "button";
     hideBtn.className = "tbk-btn";
     hideBtn.title = "Временно скрыть или показать блюр (Alt+B)";
-    hideBtn.innerHTML = `${tempHidden ? TBK_ICONS.eye : TBK_ICONS.eyeOff}<span>${tempHidden ? "Показать" : "Скрыть"}</span>`;
+    setBtnIconAndLabel(hideBtn, tempHidden ? "eye" : "eyeOff", tempHidden ? "Показать" : "Скрыть");
     hideBtn.addEventListener("click", () => toggleTempHidden());
 
     subActions.append(addZoneBtn, hideBtn);
@@ -1270,7 +1883,7 @@
       newSceneBtn.textContent = "+ Сцена";
       newSceneBtn.addEventListener("click", () => {
         const count = Object.keys(entry.presets).length + 1;
-        const name = window.prompt("Название сцены (например: Игра, Фуллкам):", `Сцена ${count}`);
+        const name = window.prompt("Название сцены (например: Игра, Вебка, Стрим):", `Сцена ${count}`);
         if (!name || !name.trim()) return;
         const id = "scene_" + Date.now().toString(36);
         entry.presets[id] = { name: name.trim(), zones: [] };
@@ -1283,11 +1896,11 @@
       const exportChBtn = document.createElement("button");
       exportChBtn.type = "button";
       exportChBtn.className = "tbk-btn";
-      exportChBtn.innerHTML = `${TBK_ICONS.download}<span>Экспорт JSON</span>`;
-      exportChBtn.title = `Экспортировать конфиг только для @${currentChannel}`;
+      setBtnIconAndLabel(exportChBtn, "download", "Экспорт JSON");
+      exportChBtn.title = `Экспортировать конфиг только для ${displayCh}`;
       exportChBtn.addEventListener("click", () => {
-        downloadPackFile(`twitch-bk-blur-${currentChannel}.json`, buildPackPayload({ [currentChannel]: entry }));
-        showToast(`Экспортирован @${currentChannel}`);
+        downloadPackFile(`${FILE_PREFIX}-${currentChannel}.json`, buildPackPayload({ [currentChannel]: entry }));
+        showToast(`Экспортирован ${displayCh}`);
       });
 
       sceneRow.append(presetSelect, newSceneBtn, exportChBtn);
@@ -1296,7 +1909,7 @@
         const delSceneBtn = document.createElement("button");
         delSceneBtn.type = "button";
         delSceneBtn.className = "tbk-icon-btn tbk-icon-danger";
-        delSceneBtn.innerHTML = TBK_ICONS.trash;
+        delSceneBtn.appendChild(createVectorIcon("trash"));
         delSceneBtn.title = "Удалить текущую сцену";
         delSceneBtn.addEventListener("click", () => {
           delete entry.presets[entry.activePreset];
@@ -1341,7 +1954,7 @@
       labelInp.className = "tbk-input";
       labelInp.style.flex = "1";
       labelInp.value = selectedZone.label;
-      stopTwitchHotkeys(labelInp);
+      stopHostHotkeys(labelInp);
       labelInp.addEventListener("change", () => {
         selectedZone.label = labelInp.value.trim() || "Баннер";
         saveConfig(true);
@@ -1362,7 +1975,7 @@
       zDeleteBtn.type = "button";
       zDeleteBtn.className = "tbk-icon-btn tbk-icon-danger";
       zDeleteBtn.title = "Удалить зону";
-      zDeleteBtn.innerHTML = TBK_ICONS.trash;
+      zDeleteBtn.appendChild(createVectorIcon("trash"));
       zDeleteBtn.addEventListener("click", () => deleteZone(selectedZone.id));
 
       zHead.append(labelInp, zSwitch.el, zDeleteBtn);
@@ -1545,7 +2158,7 @@
       const resetChBtn = document.createElement("button");
       resetChBtn.type = "button";
       resetChBtn.className = "tbk-btn tbk-btn-subtle-danger";
-      resetChBtn.textContent = `Убрать @${currentChannel} из списка БК`;
+      resetChBtn.textContent = `Убрать ${displayCh} из списка`;
       resetChBtn.addEventListener("click", () => {
         delete config.channels[currentChannel];
         selectedZoneId = null;
@@ -1559,8 +2172,9 @@
 
   function buildPackPayload(channelsSubset = config.channels) {
     return {
-      format: "twitch-bk-blur-pack",
-      version: 1,
+      format: PACK_FORMAT,
+      platform: PLATFORM,
+      version: 2,
       exportedAt: new Date().toISOString(),
       globalEnabled: config.globalEnabled,
       channels: channelsSubset
@@ -1607,12 +2221,6 @@
     return url.href;
   }
 
-  function stopTwitchHotkeys(el) {
-    el.addEventListener("keydown", (e) => e.stopPropagation());
-    el.addEventListener("keyup", (e) => e.stopPropagation());
-    el.addEventListener("keypress", (e) => e.stopPropagation());
-  }
-
   function buildInPageIoCard() {
     const ioCard = document.createElement("div");
     ioCard.className = "tbk-sp-card";
@@ -1650,17 +2258,17 @@
     const expFileBtn = document.createElement("button");
     expFileBtn.type = "button";
     expFileBtn.className = "tbk-btn";
-    expFileBtn.innerHTML = `${TBK_ICONS.download}<span>Экспорт пака</span>`;
+    setBtnIconAndLabel(expFileBtn, "download", "Экспорт пака");
     expFileBtn.addEventListener("click", () => {
       const chCount = Object.keys(config.channels).length;
-      downloadPackFile("twitch-bk-blur-pack.json", buildPackPayload());
+      downloadPackFile(`${FILE_PREFIX}-pack.json`, buildPackPayload());
       setStatus(`Скачан пак: каналов ${chCount}, зон ${countZonesInChannels(config.channels)}.`);
     });
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "tbk-btn";
-    copyBtn.innerHTML = `${TBK_ICONS.copy}<span>Копировать</span>`;
+    setBtnIconAndLabel(copyBtn, "copy", "Копировать");
     expRow.append(expFileBtn, copyBtn);
 
     const impRow = document.createElement("div");
@@ -1669,7 +2277,7 @@
     const impFileBtn = document.createElement("button");
     impFileBtn.type = "button";
     impFileBtn.className = "tbk-btn";
-    impFileBtn.innerHTML = `${TBK_ICONS.file}<span>Файл .json</span>`;
+    setBtnIconAndLabel(impFileBtn, "file", "Файл .json");
 
     const impFileInput = document.createElement("input");
     impFileInput.type = "file";
@@ -1681,13 +2289,13 @@
     urlInput.className = "tbk-input";
     urlInput.style.flex = "1";
     urlInput.placeholder = "GitHub / Raw URL";
-    stopTwitchHotkeys(urlInput);
+    stopHostHotkeys(urlInput);
 
     const urlLoadBtn = document.createElement("button");
     urlLoadBtn.type = "button";
     urlLoadBtn.className = "tbk-icon-btn";
     urlLoadBtn.title = "Загрузить пак по ссылке";
-    urlLoadBtn.innerHTML = TBK_ICONS.upload;
+    urlLoadBtn.appendChild(createVectorIcon("upload"));
 
     impRow.append(impFileBtn, impFileInput, urlInput, urlLoadBtn);
 
@@ -1711,7 +2319,7 @@
     const textarea = document.createElement("textarea");
     textarea.className = "tbk-io-textarea";
     textarea.placeholder = "Вставь JSON пака сюда...";
-    stopTwitchHotkeys(textarea);
+    stopHostHotkeys(textarea);
 
     const textBtnRow = document.createElement("div");
     textBtnRow.className = "tbk-sp-row";
@@ -1743,16 +2351,18 @@
         throw new Error("JSON должен быть объектом конфига.");
       }
       let source = rawObj;
-      if (rawObj.channel && rawObj.entry && !rawObj.channels) {
+      if (rawObj[PLATFORM] && typeof rawObj[PLATFORM] === "object") {
+        source = rawObj[PLATFORM];
+      } else if (rawObj.channel && rawObj.entry && !rawObj.channels) {
         source = {
           globalEnabled: config.globalEnabled,
           channels: { [rawObj.channel]: rawObj.entry }
         };
       }
-      const parsed = normalizeConfig(source);
+      const parsed = normalizePlatformConfig(source, PLATFORM);
       const incomingNames = Object.keys(parsed.channels);
       if (incomingNames.length === 0) {
-        throw new Error("В JSON не найдено ни одного валидного канала.");
+        throw new Error("В JSON не найдено ни одного валидного канала для этой площадки.");
       }
       if (replaceAllMode) {
         config.channels = {};
@@ -1855,8 +2465,8 @@
     inp.className = "tbk-input";
     inp.style.flex = "1";
     inp.style.height = "33px";
-    inp.placeholder = "Логин или ссылка канала...";
-    stopTwitchHotkeys(inp);
+    inp.placeholder = IS_YOUTUBE ? "@хэндл или ссылка на канал..." : "Логин или ссылка канала...";
+    stopHostHotkeys(inp);
 
     const addBtn = document.createElement("button");
     addBtn.type = "button";
@@ -1865,7 +2475,7 @@
     addBtn.textContent = "+ Добавить";
 
     const doAdd = () => {
-      const slug = cleanChannelSlug(inp.value);
+      const slug = cleanChannelSlug(inp.value, PLATFORM);
       if (!slug) return;
       addZoneToChannel(slug);
       inp.value = "";
@@ -1897,6 +2507,7 @@
     }
 
     for (const ch of names) {
+      const displayCh = formatChannelDisplay(ch);
       const entry = config.channels[ch];
       const activeCount = getActiveZones(ch, false).length;
       const totalCount = getActiveZones(ch, true).length;
@@ -1906,14 +2517,14 @@
 
       const info = document.createElement("div");
       info.className = "tbk-ch-list-info";
-      info.title = `Перейти на twitch.tv/${ch}`;
+      info.title = `Перейти на канал ${displayCh}`;
       info.addEventListener("click", () => {
-        location.href = `https://www.twitch.tv/${ch}`;
+        location.href = buildChannelUrl(ch);
       });
 
       const link = document.createElement("span");
       link.className = "tbk-ch-list-name";
-      link.textContent = `@${ch}`;
+      link.textContent = displayCh;
 
       const sub = document.createElement("span");
       sub.className = "tbk-ch-list-sub";
@@ -1934,11 +2545,11 @@
       const exportBtn = document.createElement("button");
       exportBtn.type = "button";
       exportBtn.className = "tbk-icon-btn";
-      exportBtn.innerHTML = TBK_ICONS.share;
-      exportBtn.title = `Экспортировать конфиг @${ch}`;
+      exportBtn.appendChild(createVectorIcon("download"));
+      exportBtn.title = `Экспортировать конфиг ${displayCh}`;
       exportBtn.addEventListener("click", () => {
-        downloadPackFile(`twitch-bk-blur-${ch}.json`, buildPackPayload({ [ch]: entry }));
-        showToast(`Экспортирован @${ch}`);
+        downloadPackFile(`${FILE_PREFIX}-${ch}.json`, buildPackPayload({ [ch]: entry }));
+        showToast(`Экспортирован ${displayCh}`);
       });
 
       const chSwitch = makeToggleSwitch(
@@ -1948,13 +2559,13 @@
           saveConfig(true);
           renderZones();
         },
-        { title: `Включить или выключить блюр на @${ch}` }
+        { title: `Включить или выключить блюр на ${displayCh}` }
       );
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "tbk-icon-btn tbk-icon-danger";
-      delBtn.innerHTML = TBK_ICONS.trash;
+      delBtn.appendChild(createVectorIcon("trash"));
       delBtn.title = "Удалить канал";
       delBtn.addEventListener("click", () => {
         delete config.channels[ch];
@@ -1968,9 +2579,9 @@
     }
   }
 
-  // --- ВСТРОЕННАЯ КНОПКА-ИКОНКА В ПРАВОМ FLEX-РЯДУ ШАПКИ TWITCH (КАК CHATTERINO+) ---
+  // --- ВСТРОЕННАЯ ВЕКТОРНАЯ КНОПКА В ШАПКЕ TWITCH И YOUTUBE ---
 
-  function findRightNavbarFlexRow() {
+  function findTwitchRightNavbarFlexRow() {
     const topNav =
       document.querySelector('[data-a-target="top-nav-container"]') ||
       document.querySelector("nav");
@@ -2017,27 +2628,34 @@
     return null;
   }
 
+  function findYoutubeMastheadButtons() {
+    return (
+      document.querySelector("ytd-masthead #end #buttons") ||
+      document.querySelector("#masthead-container #end #buttons") ||
+      document.querySelector("#masthead #end #buttons")
+    );
+  }
+
   function ensureSiteButtonMounted() {
     if (!IS_MAIN_FRAME || !document.body) return;
 
     if (!topNavWrap) {
       topNavWrap = document.createElement("div");
       topNavWrap.id = "tbk-topnav-wrap";
+      if (IS_YOUTUBE) {
+        topNavWrap.classList.add("tbk-theme-youtube");
+      }
 
       siteBtn = document.createElement("button");
       siteBtn.type = "button";
       siteBtn.className = "tbk-site-btn";
-      siteBtn.title = "Twitch BK Blur: ЛКМ — настройки и ползунки | ПКМ (или Alt+B) — скрыть/показать блюр";
+      siteBtn.title = `${BRAND_TITLE}: ЛКМ — настройки и ползунки | ПКМ (или Alt+B) — скрыть/показать блюр`;
 
-      const logoImg = document.createElement("img");
-      logoImg.className = "tbk-site-logo";
-      logoImg.src = LOGO_DATA_URI;
-      logoImg.alt = "Twitch BK Blur";
-
+      const navSvg = createVectorIcon("siteNav");
       const dot = document.createElement("span");
       dot.className = "tbk-site-dot";
 
-      siteBtn.append(logoImg, dot);
+      siteBtn.append(navSvg, dot);
 
       siteBtn.addEventListener("click", (e) => {
         e.preventDefault();
@@ -2054,17 +2672,36 @@
       topNavWrap.appendChild(siteBtn);
     }
 
-    const navRow = findRightNavbarFlexRow();
-    if (navRow) {
-      topNavWrap.classList.remove("tbk-floating-fallback");
-      // Если уже внутри этого flex-ряда — не переставляем повторно, чтобы не конфликтовать с Chatterino+/7TV/FFZ!
-      if (!navRow.contains(topNavWrap)) {
-        navRow.insertBefore(topNavWrap, navRow.firstElementChild);
+    if (IS_YOUTUBE) {
+      const ytButtons = findYoutubeMastheadButtons();
+      if (ytButtons) {
+        topNavWrap.classList.remove("tbk-floating-fallback");
+        if (!ytButtons.contains(topNavWrap)) {
+          const notifBtn = ytButtons.querySelector("ytd-notification-topbar-button-renderer");
+          if (notifBtn && notifBtn.parentElement === ytButtons) {
+            ytButtons.insertBefore(topNavWrap, notifBtn);
+          } else {
+            ytButtons.insertBefore(topNavWrap, ytButtons.firstElementChild);
+          }
+        }
+      } else if (location.pathname.startsWith("/embed/")) {
+        if (!document.body.contains(topNavWrap)) {
+          topNavWrap.classList.add("tbk-floating-fallback");
+          document.body.appendChild(topNavWrap);
+        }
       }
-    } else if (location.hostname === "player.twitch.tv" || location.hostname === "clips.twitch.tv") {
-      if (!document.body.contains(topNavWrap)) {
-        topNavWrap.classList.add("tbk-floating-fallback");
-        document.body.appendChild(topNavWrap);
+    } else {
+      const navRow = findTwitchRightNavbarFlexRow();
+      if (navRow) {
+        topNavWrap.classList.remove("tbk-floating-fallback");
+        if (!navRow.contains(topNavWrap)) {
+          navRow.insertBefore(topNavWrap, navRow.firstElementChild);
+        }
+      } else if (HOSTNAME === "player.twitch.tv" || HOSTNAME === "clips.twitch.tv") {
+        if (!document.body.contains(topNavWrap)) {
+          topNavWrap.classList.add("tbk-floating-fallback");
+          document.body.appendChild(topNavWrap);
+        }
       }
     }
 
@@ -2116,7 +2753,12 @@
         }
       }
 
-      if (isEditing && (e.key === "Delete" || e.key === "Backspace") && selectedZoneId && !isTypingTarget(e.target)) {
+      if (
+        isEditing &&
+        (e.key === "Delete" || e.key === "Backspace") &&
+        selectedZoneId &&
+        !isTypingTarget(e.target)
+      ) {
         e.preventDefault();
         e.stopPropagation();
         deleteZone(selectedZoneId);
@@ -2163,9 +2805,21 @@
     }, 60);
   });
 
+  if (IS_YOUTUBE) {
+    const scheduleYtSync = () => {
+      syncEnvironment();
+      setTimeout(syncEnvironment, 160);
+      setTimeout(syncEnvironment, 450);
+    };
+    window.addEventListener("yt-navigate-start", syncEnvironment);
+    window.addEventListener("yt-navigate-finish", scheduleYtSync);
+    window.addEventListener("yt-page-data-updated", scheduleYtSync);
+  }
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !changes[STORAGE_KEY] || suppressStorageEcho) return;
-    config = normalizeConfig(changes[STORAGE_KEY].newValue);
+    rootConfig = normalizeRootConfig(changes[STORAGE_KEY].newValue);
+    config = rootConfig[PLATFORM];
     renderZones();
   });
 
@@ -2175,6 +2829,7 @@
       currentChannel = detectCurrentChannel();
       sendResponse({
         ok: true,
+        platform: PLATFORM,
         channel: currentChannel,
         isEditing,
         tempHidden,

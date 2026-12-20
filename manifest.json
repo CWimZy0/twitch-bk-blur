@@ -1,17 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Twitch BK Blur",
-  "version": "1.1.0",
-  "description": "Точечный блюр и затемнение баннеров букмекеров на выбранных каналах Twitch с визуальной разметкой прямо поверх стрима.",
+  "name": "Sponsor Blur (Twitch & YouTube)",
+  "version": "1.2.0",
+  "description": "Точечный блюр и затемнение спонсорских баннеров на выбранных каналах Twitch и YouTube с визуальной разметкой прямо поверх видео.",
   "permissions": [
     "storage",
     "tabs"
   ],
   "host_permissions": [
-    "*://*.twitch.tv/*"
+    "*://*.twitch.tv/*",
+    "*://*.youtube.com/*"
   ],
   "action": {
-    "default_title": "Twitch BK Blur — Настройка каналов",
+    "default_title": "Twitch / YouTube Sponsor Blur",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -32,14 +33,16 @@
         "icons/*.png"
       ],
       "matches": [
-        "*://*.twitch.tv/*"
+        "*://*.twitch.tv/*",
+        "*://*.youtube.com/*"
       ]
     }
   ],
   "content_scripts": [
     {
       "matches": [
-        "*://*.twitch.tv/*"
+        "*://*.twitch.tv/*",
+        "*://*.youtube.com/*"
       ],
       "css": [
         "content.css"
