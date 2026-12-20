@@ -16,8 +16,10 @@
   --tbk-accent-shadow: rgba(124, 58, 237, 0.28);
   --tbk-accent-soft: rgba(139, 92, 246, 0.22);
   --tbk-accent-open-bg: rgba(145, 71, 255, 0.28);
-  --tbk-accent-outline: rgba(169, 112, 255, 0.85);
+  --tbk-accent-outline: rgba(169, 112, 255, 0.72);
   --tbk-ghost-bg: rgba(145, 71, 255, 0.24);
+  --tbk-sel-color: #a855f7;
+  --tbk-sel-glow: rgba(168, 85, 247, 0.45);
 }
 
 #tbk-overlay-root.tbk-theme-youtube,
@@ -36,8 +38,10 @@
   --tbk-accent-shadow: rgba(220, 38, 38, 0.3);
   --tbk-accent-soft: rgba(239, 68, 68, 0.22);
   --tbk-accent-open-bg: rgba(239, 68, 68, 0.24);
-  --tbk-accent-outline: rgba(248, 113, 113, 0.88);
+  --tbk-accent-outline: rgba(248, 113, 113, 0.72);
   --tbk-ghost-bg: rgba(239, 68, 68, 0.24);
+  --tbk-sel-color: #ff3b52;
+  --tbk-sel-glow: rgba(255, 59, 82, 0.45);
 }
 
 #tbk-overlay-root {
@@ -112,8 +116,8 @@
 }
 
 #tbk-overlay-root.tbk-editing .tbk-zone.tbk-selected {
-  border: 2px solid #00f5d4 !important;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 14px rgba(0, 245, 212, 0.35) !important;
+  border: 2px solid var(--tbk-sel-color) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 14px var(--tbk-sel-glow) !important;
 }
 
 .tbk-zone-badge {
@@ -146,8 +150,8 @@
 }
 
 #tbk-overlay-root.tbk-editing .tbk-zone.tbk-selected .tbk-zone-badge {
-  border-color: #00f5d4 !important;
-  color: #00f5d4 !important;
+  border-color: var(--tbk-sel-color) !important;
+  color: var(--tbk-accent-lighter) !important;
 }
 
 .tbk-zone-del {
@@ -171,7 +175,7 @@
   position: absolute !important;
   width: 11px !important;
   height: 11px !important;
-  background: #00f5d4 !important;
+  background: var(--tbk-sel-color) !important;
   border: 1.5px solid #0e0e10 !important;
   border-radius: 50% !important;
   box-sizing: border-box !important;
@@ -193,7 +197,7 @@
 
 #tbk-draw-ghost {
   position: absolute !important;
-  border: 2px dashed #00f5d4 !important;
+  border: 2px dashed var(--tbk-sel-color) !important;
   background: var(--tbk-ghost-bg) !important;
   border-radius: 6px !important;
   pointer-events: none !important;
@@ -678,15 +682,15 @@
 }
 
 .tbk-btn-active-edit {
-  background: rgba(16, 245, 200, 0.14) !important;
-  border-color: rgba(16, 245, 200, 0.6) !important;
-  color: #10f5c8 !important;
+  background: var(--tbk-accent-soft) !important;
+  border-color: var(--tbk-sel-color) !important;
+  color: var(--tbk-accent-lighter) !important;
 }
 
 .tbk-btn-active-edit:hover {
-  background: rgba(16, 245, 200, 0.22) !important;
-  border-color: #10f5c8 !important;
-  color: #10f5c8 !important;
+  background: var(--tbk-accent-open-bg) !important;
+  border-color: var(--tbk-accent-light) !important;
+  color: #ffffff !important;
 }
 
 .tbk-icon-btn {
@@ -1047,4 +1051,75 @@
   color: #fb7185 !important;
   background: rgba(244, 63, 94, 0.1) !important;
   border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+/* === Редизайн выделения зон: тонкая рамка, скобки на углах, квадратные ручки, чип внутри, плашка размера === */
+#tbk-overlay-root.tbk-editing .tbk-zone {
+  border: 1px dashed var(--tbk-accent-outline) !important;
+  box-shadow: none !important;
+}
+
+#tbk-overlay-root.tbk-editing .tbk-zone.tbk-selected {
+  border: 1px solid var(--tbk-sel-color) !important;
+  box-shadow: 0 0 14px var(--tbk-sel-glow) !important;
+}
+
+.tbk-zone-badge,
+.tbk-zone.tbk-badge-inside .tbk-zone-badge {
+  top: 5px !important;
+  left: 5px !important;
+  font-size: 9px !important;
+  padding: 2px 5px !important;
+  gap: 4px !important;
+  background: rgba(14, 14, 18, 0.85) !important;
+  border-radius: 4px !important;
+}
+
+.tbk-zone-del {
+  font-size: 11px !important;
+}
+
+.tbk-handle {
+  width: 7px !important;
+  height: 7px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--tbk-sel-color) !important;
+  border-radius: 1px !important;
+}
+
+.tbk-handle-nw, .tbk-handle-ne, .tbk-handle-se, .tbk-handle-sw {
+  width: 14px !important;
+  height: 14px !important;
+  background: transparent !important;
+  border: 0 solid var(--tbk-sel-color) !important;
+  border-radius: 0 !important;
+}
+.tbk-handle-nw { top: -3px !important; left: -3px !important; border-width: 3px 0 0 3px !important; }
+.tbk-handle-ne { top: -3px !important; right: -3px !important; border-width: 3px 3px 0 0 !important; }
+.tbk-handle-se { bottom: -3px !important; right: -3px !important; border-width: 0 3px 3px 0 !important; }
+.tbk-handle-sw { bottom: -3px !important; left: -3px !important; border-width: 0 0 3px 3px !important; }
+.tbk-handle-n { top: -4px !important; }
+.tbk-handle-s { bottom: -4px !important; }
+.tbk-handle-e { right: -4px !important; }
+.tbk-handle-w { left: -4px !important; }
+
+.tbk-zone-size {
+  display: none;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: -9px !important;
+  transform: translateX(-50%) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  background: var(--tbk-sel-color) !important;
+  color: #fff !important;
+  padding: 2px 7px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  z-index: 6 !important;
+}
+
+#tbk-overlay-root.tbk-editing .tbk-zone.tbk-selected .tbk-zone-size {
+  display: block !important;
 }

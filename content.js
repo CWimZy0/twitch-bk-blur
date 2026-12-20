@@ -652,8 +652,65 @@
     return includeDisabled ? preset.zones : preset.zones.filter((z) => z.enabled !== false);
   }
 
+  let undoStack = [];
+  let redoStack = [];
+  let lastSnapshot = null;
+
+  function recordSnapshot() {
+    const cur = JSON.stringify(config);
+    if (lastSnapshot !== null && cur !== lastSnapshot) {
+      undoStack.push(lastSnapshot);
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack = [];
+    }
+    lastSnapshot = cur;
+  }
+
+  function applyHistory(fromStack, toStack, label) {
+    if (fromStack.length === 0) {
+      showToast("Больше нечего " + label);
+      return;
+    }
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    recordSnapshot();
+    toStack.push(lastSnapshot);
+    const snap = fromStack.pop();
+    config = normalizePlatformConfig(JSON.parse(snap), PLATFORM);
+    rootConfig[PLATFORM] = config;
+    lastSnapshot = JSON.stringify(config);
+    isEditing = isEditing && Boolean(currentChannel);
+    selectedZoneId = null;
+    saveConfigRaw();
+    renderZones();
+    showToast(label === "отменять" ? "Отменено (Ctrl+Z)" : "Повторено (Ctrl+Y)");
+  }
+
+  function saveConfigRaw() {
+    suppressStorageEcho = true;
+    try {
+      chrome.storage.local.get([STORAGE_KEY], (res) => {
+        void chrome.runtime.lastError;
+        const latest = normalizeRootConfig(res?.[STORAGE_KEY]);
+        latest[PLATFORM] = config;
+        rootConfig = latest;
+        chrome.storage.local.set({ [STORAGE_KEY]: latest }, () => {
+          void chrome.runtime.lastError;
+          setTimeout(() => {
+            suppressStorageEcho = false;
+          }, 90);
+        });
+      });
+    } catch {
+      suppressStorageEcho = false;
+    }
+  }
+
   function saveConfig(immediate = false) {
     const writeNow = () => {
+      recordSnapshot();
       suppressStorageEcho = true;
       try {
         chrome.storage.local.get([STORAGE_KEY], (res) => {
@@ -687,6 +744,7 @@
     chrome.storage.local.get([STORAGE_KEY], (res) => {
       rootConfig = normalizeRootConfig(res?.[STORAGE_KEY]);
       config = rootConfig[PLATFORM];
+      lastSnapshot = JSON.stringify(config);
       if (cb) cb();
     });
   }
@@ -1116,6 +1174,16 @@
     zoneEl.style.borderRadius = `${zone.radius}px`;
     zoneEl.classList.toggle("tbk-badge-inside", zone.y < 0.055);
     zoneEl.classList.toggle("tbk-zone-disabled", zone.enabled === false);
+
+    if (isEditing && frameBox) {
+      let sz = zoneEl.querySelector(".tbk-zone-size");
+      if (!sz) {
+        sz = document.createElement("div");
+        sz.className = "tbk-zone-size";
+        zoneEl.appendChild(sz);
+      }
+      sz.textContent = `${Math.round(zone.w * frameBox.offsetWidth)} × ${Math.round(zone.h * frameBox.offsetHeight)} px`;
+    }
 
     const fill = zoneEl.querySelector(".tbk-zone-fill");
     if (fill) {
@@ -2767,6 +2835,21 @@
 
       if (isTypingTarget(e.target)) return;
 
+      if ((isEditing || isPanelOpen) && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (e.code === "KeyZ" && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          applyHistory(undoStack, redoStack, "отменять");
+          return;
+        }
+        if (e.code === "KeyY" || (e.code === "KeyZ" && e.shiftKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+          applyHistory(redoStack, undoStack, "повторять");
+          return;
+        }
+      }
+
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         if (e.code === "KeyB") {
           e.preventDefault();
@@ -2820,6 +2903,7 @@
     if (area !== "local" || !changes[STORAGE_KEY] || suppressStorageEcho) return;
     rootConfig = normalizeRootConfig(changes[STORAGE_KEY].newValue);
     config = rootConfig[PLATFORM];
+    lastSnapshot = JSON.stringify(config);
     renderZones();
   });
 
